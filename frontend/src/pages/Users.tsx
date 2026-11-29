@@ -29,7 +29,12 @@ const emptyAdmin: NewAdminInput = { email: '', password: '', full_name: '', phon
 export default function Users() {
   const users = useAsync(() => usersService.list(), []);
   const groups = useAsync(() => groupsService.list(), []);
-  const me = useAsync(async () => (await db().auth.getUser()).data.user?.id ?? null, []);
+  const me = useAsync(async () => {
+    const uid = (await db().auth.getUser()).data.user?.id ?? null;
+    if (!uid) return { id: null as string | null, is_primary: false };
+    const { data } = await db().from('profiles').select('is_primary').eq('id', uid).maybeSingle();
+    return { id: uid, is_primary: data?.is_primary === true };
+  }, []);
   const [q, setQ] = useState('');
   const [form, setForm] = useState<UserForm | null>(null);
   const [adminForm, setAdminForm] = useState<NewAdminInput | null>(null);
@@ -44,8 +49,8 @@ export default function Users() {
   };
 
   const all = users.data ?? [];
-  const meRow = me.data ? all.find((u) => u.id === me.data) : undefined;
-  const isPrimary = meRow?.is_primary === true;
+  const meRow = me.data?.id ? all.find((u) => u.id === me.data?.id) : undefined;
+  const isPrimary = me.data?.is_primary === true || meRow?.is_primary === true;
   const adminCount = all.filter((u) => u.role === 'admin').length;
   const showAddAdmin = isPrimary && adminCount < 10;
   const minPass = form && form.role !== 'group_leader' ? 10 : 8;
