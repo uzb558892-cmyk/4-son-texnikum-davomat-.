@@ -174,7 +174,7 @@ export default function Users() {
   };
 
   const adminActions = (u: UserRow) => {
-    if (u.is_primary || !isPrimary) {
+    if (u.is_primary || u.id === me.data?.id || !isPrimary) {
       return (
         <span className="inline-flex items-center rounded-full bg-indigo-50/70 px-2.5 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200/70">
           Himoyalangan

@@ -12,6 +12,9 @@ Deno.serve(async (req) => {
   const auth = await requireAdmin(req, svc);
   if (auth instanceof Response) return auth;
 
+  const { data: caller } = await svc.from("profiles").select("is_primary").eq("id", auth.userId).maybeSingle();
+  if (!caller?.is_primary) return fail(403, "FORBIDDEN", "Faqat asosiy administrator boshqa administratorlarni boshqara oladi");
+
   const body = await readJson(req);
   if (!body) return fail(400, "BAD_REQUEST", "JSON tanasi kerak");
   const { action, user_id } = body;
