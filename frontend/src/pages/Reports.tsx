@@ -3,6 +3,7 @@ import { groupsService, reportsService } from '../services';
 import { db } from '../services/supabase';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
 import { Field, Input, Select } from '../components/Fields';
@@ -41,6 +42,7 @@ function getMondayDate(isoDate: string): Date {
 
 export default function Reports() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useOrganization();
   const seeAll = user?.role !== 'group_leader';
   const [period, setPeriod] = useState<ReportPeriod>('monthly');
   const [date, setDate] = useState(todayISO());
@@ -49,9 +51,9 @@ export default function Reports() {
   const [slotMatrix, setSlotMatrix] = useState<Record<string, Record<string, DayMark>>>({});
   const [dailyParas, setDailyParas] = useState<number[]>([1, 2, 3]);
 
-  const groups = useAsync(() => groupsService.list(), []);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
   const report = useAsync(
-    () => reportsService.get({ period, date, groupBy, groupId: groupId || undefined }),
+    () => reportsService.get({ period, date, groupBy, groupId: groupId || undefined }, activeOrganizationId),
     [period, date, groupBy, groupId]
   );
 

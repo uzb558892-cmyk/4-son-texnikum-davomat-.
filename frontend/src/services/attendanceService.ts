@@ -14,8 +14,13 @@ const LOCK_TTL_MS = 20_000;
 const lockCache = new Map<string, { at: number; data: Record<string, GroupLockInfo> }>();
 
 export function invalidateLocksCache(date?: string): void {
-  if (date) lockCache.delete(date);
-  else lockCache.clear();
+  if (date) {
+    for (const k of Array.from(lockCache.keys())) {
+      if (k.startsWith(`${date}::`) || k === date) lockCache.delete(k);
+    }
+  } else {
+    lockCache.clear();
+  }
 }
 
 export const attendanceService = {
@@ -29,16 +34,19 @@ export const attendanceService = {
       lesson: r.para, status: toUiStatus(r.status), skip_after: r.escaped_after_para
     })) as AttendanceRecord[];
   },
-  async getGroupLocks(date: string, force = false): Promise<Record<string, GroupLockInfo>> {
+  async getGroupLocks(date: string, force = false, organizationId?: string | null): Promise<Record<string, GroupLockInfo>> {
+    const cacheKey = `${date}::${organizationId || '__all__'}`;
     const now = Date.now();
-    const hit = lockCache.get(date);
+    const hit = lockCache.get(cacheKey);
     if (!force && hit && now - hit.at < LOCK_TTL_MS) {
       return hit.data;
     }
-    const { data, error } = await db().from('attendance')
-      .select('group_id, marked_by, profiles:marked_by(full_name)')
+    let q = db().from('attendance')
+      .select('group_id, marked_by, profiles:marked_by(full_name), groups!inner(organization_id)')
       .eq('lesson_date', date)
       .not('marked_by', 'is', null);
+    if (organizationId) q = q.eq('groups.organization_id', organizationId);
+    const { data, error } = await q;
     if (error) throw error;
     const map: Record<string, GroupLockInfo> = {};
     for (const r of (data ?? []) as any[]) {
@@ -49,7 +57,7 @@ export const attendanceService = {
         markedByName: prof?.full_name ?? 'Boshqa navbatchi'
       };
     }
-    lockCache.set(date, { at: Date.now(), data: map });
+    lockCache.set(cacheKey, { at: Date.now(), data: map });
     return map;
   },
   async save(rows: AttendanceRecord[]): Promise<void> {

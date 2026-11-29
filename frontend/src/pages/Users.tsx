@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useOrganization } from '../context/OrganizationContext';
 import { groupsService, usersService } from '../services';
 import { db } from '../services/supabase';
 import type { NewAdminInput, OrganizationOption, UserPatch, UserRow } from '../services/usersService';
@@ -27,8 +28,9 @@ const empty: UserForm = {
 const emptyAdmin: NewAdminInput = { email: '', password: '', full_name: '', phone: '', job_title: '', organization_id: null };
 
 export default function Users() {
+  const { activeOrganizationId } = useOrganization();
   const users = useAsync(() => usersService.list(), []);
-  const groups = useAsync(() => groupsService.list(), []);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
   const orgs = useAsync<OrganizationOption[]>(() => usersService.listOrganizations(), []);
   const me = useAsync(async () => {
     const uid = (await db().auth.getUser()).data.user?.id ?? null;

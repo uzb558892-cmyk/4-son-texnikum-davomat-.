@@ -3,6 +3,7 @@ import { groupsService, studentsService } from '../services';
 import { useAsync } from '../hooks/useAsync';
 import { useDebounce } from '../hooks/useDebounce';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
 import { SearchInput, Field, Input, Select } from '../components/Fields';
@@ -20,14 +21,15 @@ import type { Student } from '../types';
 
 export default function Students() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useOrganization();
   const isAdmin = user?.role === 'admin';
   const seeAll = user?.role !== 'group_leader';
   const canCodes = user?.role === 'admin' || user?.role === 'group_leader';
   const [groupId, setGroupId] = useState(seeAll ? '' : user?.group_id ?? '');
   const [q, setQ] = useState('');
   const dq = useDebounce(q);
-  const groups = useAsync(() => groupsService.list(), []);
-  const students = useAsync(() => studentsService.list(groupId || undefined), [groupId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const students = useAsync(() => studentsService.list(groupId || undefined, false, activeOrganizationId), [groupId, activeOrganizationId]);
   const [edit, setEdit] = useState<Partial<Student> | null>(null);
   const [showCodes, setShowCodes] = useState(false);
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);

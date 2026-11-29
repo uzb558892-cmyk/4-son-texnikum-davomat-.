@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { groupsService, warningsService } from '../services';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
 import { SearchInput, Select } from '../components/Fields';
@@ -25,13 +26,14 @@ const Flag = () => (
 
 export default function Warnings() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useOrganization();
   const seeAll = user?.role !== 'group_leader';
   const [groupId, setGroupId] = useState(seeAll ? '' : user?.group_id ?? '');
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState<StudentWarning | null>(null);
   const [letter, setLetter] = useState<StudentWarning | null>(null);
-  const groups = useAsync(() => groupsService.list(), []);
-  const warnings = useAsync(() => warningsService.list(groupId || undefined), [groupId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const warnings = useAsync(() => warningsService.list(groupId || undefined, activeOrganizationId), [groupId, activeOrganizationId]);
 
   const rows = useMemo(
     () => (warnings.data ?? []).filter((w) => w.student_name.toLowerCase().includes(q.toLowerCase())),

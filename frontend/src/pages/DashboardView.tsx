@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import { dashboardService, groupsService } from '../services';
 import { db } from '../services/supabase';
@@ -99,6 +100,7 @@ export default function DashboardView({
   showGroups?: boolean;
 }) {
   const { user } = useAuth();
+  const { activeOrganizationId } = useOrganization();
   const effectiveGroupId =
     propGroupId !== undefined
       ? propGroupId || undefined
@@ -106,15 +108,15 @@ export default function DashboardView({
       ? user.group_id ?? undefined
       : undefined;
 
-  const stats = useAsync(() => dashboardService.stats(effectiveGroupId), [effectiveGroupId]);
-  const groups = useAsync(() => groupsService.list(), []);
+  const today = todayISO();
+  const stats = useAsync(() => dashboardService.stats(today, effectiveGroupId || undefined, false, activeOrganizationId), [today, effectiveGroupId, activeOrganizationId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [live, setLive] = useState<LiveCounts>({
     byGroup: {},
     totals: { present: 0, excused: 0, unexcused: 0, skipped: 0 }
   });
 
-  const today = todayISO();
 
   useEffect(() => {
     let cancelled = false;

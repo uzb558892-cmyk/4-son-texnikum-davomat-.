@@ -20,8 +20,8 @@ export function invalidateStudentsCache(): void {
 }
 
 export const studentsService = {
-  async list(groupId?: string, force = false): Promise<Student[]> {
-    const key = groupId || '__all__';
+  async list(groupId?: string, force = false, organizationId?: string | null): Promise<Student[]> {
+    const key = `${organizationId || '__all_org__'}::${groupId || '__all__'}`;
     const now = Date.now();
     const hit = cache.get(key);
     if (!force && hit && now - hit.at < TTL_MS) {
@@ -35,8 +35,9 @@ export const studentsService = {
       try {
         let q = db()
           .from('students_overview')
-          .select('id, full_name, group_id, group_name, phone, parent_phone, is_active')
+          .select('id, organization_id, full_name, group_id, group_name, phone, parent_phone, is_active')
           .order('full_name');
+        if (organizationId) q = q.eq('organization_id', organizationId);
         if (groupId) q = q.eq('group_id', groupId);
         const { data, error } = await q;
         if (error) throw error;
@@ -50,8 +51,26 @@ export const studentsService = {
     inflight.set(key, promise);
     return promise;
   },
-  async save(s: { id?: string; full_name: string; group_id: string; phone?: string | null; parent_phone?: string | null }): Promise<void> {
-    const payload = { full_name: s.full_name, group_id: s.group_id, phone: s.phone || null, parent_phone: s.parent_phone || null };
+  async save(s: {
+    id?: string;
+    full_name: string;
+    group_id: string;
+    phone?: string | null;
+    parent_phone?: string | null;
+    organization_id?: string | null;
+  }): Promise<void> {
+    let orgId = s.organization_id ?? null;
+    if (!orgId && s.group_id) {
+      const { data: grp } = await db().from('groups').select('organization_id').eq('id', s.group_id).maybeSingle();
+      orgId = grp?.organization_id ?? null;
+    }
+    const payload: Record<string, unknown> = {
+      full_name: s.full_name,
+      group_id: s.group_id,
+      phone: s.phone || null,
+      parent_phone: s.parent_phone || null
+    };
+    if (orgId) payload.organization_id = orgId;
     const q = s.id ? db().from('students').update(payload).eq('id', s.id) : db().from('students').insert(payload);
     const { error } = await q;
     if (error) throw error;

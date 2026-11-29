@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { groupsService, usersService } from '../services';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
 import { SearchInput, Field, Input, Select } from '../components/Fields';
@@ -13,8 +14,9 @@ import type { Group } from '../types';
 
 export default function Groups() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useOrganization();
   const isAdmin = user?.role === 'admin';
-  const groups = useAsync(() => groupsService.list(), []);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
   const users = useAsync(() => (isAdmin ? usersService.list() : Promise.resolve([])), [isAdmin]);
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState<Partial<Group> | null>(null);

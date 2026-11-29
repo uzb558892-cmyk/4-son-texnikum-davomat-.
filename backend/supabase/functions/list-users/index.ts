@@ -10,8 +10,8 @@ Deno.serve(async (req) => {
 
   const [{ data: profiles, error: profileErr }, { data: groups, error: groupErr }, { data: users, error: usersErr }] =
     await Promise.all([
-      svc.from("profiles").select("id,full_name,role,is_active,phone,is_primary,job_title").order("full_name"),
-      svc.from("groups").select("id,name,leader_id"),
+      svc.from("profiles").select("id,full_name,role,is_active,phone,is_primary,job_title,organization_id").order("full_name"),
+      svc.from("groups").select("id,name,leader_id,organization_id"),
       svc.auth.admin.listUsers({ page: 1, perPage: 1000 })
     ]);
   if (profileErr || groupErr || usersErr) return fail(500, "INTERNAL", "Foydalanuvchilarni olishda xatolik");

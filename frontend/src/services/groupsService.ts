@@ -8,41 +8,60 @@ function sortGroups(list: Group[]): Group[] {
 }
 
 const TTL_MS = 60_000;
-let cachedList: { at: number; data: Group[] } | null = null;
-let inflightList: Promise<Group[]> | null = null;
+const cachedList = new Map<string, { at: number; data: Group[] }>();
+const inflightList = new Map<string, Promise<Group[]>>();
 
 export function invalidateGroupsCache(): void {
-  cachedList = null;
-  inflightList = null;
+  cachedList.clear();
+  inflightList.clear();
 }
 
 export const groupsService = {
-  async list(force = false): Promise<Group[]> {
+  async list(force = false, organizationId?: string | null): Promise<Group[]> {
+    const key = organizationId || '__all__';
     const now = Date.now();
-    if (!force && cachedList && now - cachedList.at < TTL_MS) {
-      return cachedList.data;
+    const hit = cachedList.get(key);
+    if (!force && hit && now - hit.at < TTL_MS) {
+      return hit.data;
     }
-    if (!force && inflightList) {
-      return inflightList;
+    const existing = inflightList.get(key);
+    if (!force && existing) {
+      return existing;
     }
-    inflightList = (async () => {
+    const promise = (async () => {
       try {
-        const { data, error } = await db()
+        let q = db()
           .from('groups_overview')
-          .select('id, name, course, leader_id, leader_name, student_count')
+          .select('id, organization_id, name, course, leader_id, leader_name, student_count')
           .order('name');
+        if (organizationId) q = q.eq('organization_id', organizationId);
+        const { data, error } = await q;
         if (error) throw error;
         const sorted = sortGroups((data ?? []) as Group[]);
-        cachedList = { at: Date.now(), data: sorted };
+        cachedList.set(key, { at: Date.now(), data: sorted });
         return sorted;
       } finally {
-        inflightList = null;
+        inflightList.delete(key);
       }
     })();
-    return inflightList;
+    inflightList.set(key, promise);
+    return promise;
   },
-  async save(g: { id?: string; name: string; course: number; leader_id?: string | null }): Promise<void> {
-    const payload = { name: g.name, course: g.course, leader_id: g.leader_id ?? null };
+  async save(g: {
+    id?: string;
+    name: string;
+    course: number;
+    leader_id?: string | null;
+    organization_id?: string | null;
+  }): Promise<void> {
+    const payload: Record<string, unknown> = {
+      name: g.name,
+      course: g.course,
+      leader_id: g.leader_id ?? null
+    };
+    if (!g.id && g.organization_id) {
+      payload.organization_id = g.organization_id;
+    }
     const q = g.id ? db().from('groups').update(payload).eq('id', g.id) : db().from('groups').insert(payload);
     const { error } = await q;
     if (error) throw error;

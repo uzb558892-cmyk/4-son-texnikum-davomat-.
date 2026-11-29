@@ -6,6 +6,7 @@ export interface Profile {
   email: string;
   role: Role;
   group_id: string | null;
+  organization_id?: string | null;
   is_active: boolean;
 }
 

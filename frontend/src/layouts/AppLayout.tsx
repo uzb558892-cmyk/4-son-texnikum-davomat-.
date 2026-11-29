@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import { dutyService, todayTashkent, type DutyRow } from '../services/dutyService';
 import { APP_NAME, ROLE_LABEL } from '../utils/constants';
@@ -31,6 +32,7 @@ const BOTTOM = ['/admin', '/guruh-rahbari', '/navbatchi', '/davomat', '/oquvchil
 
 export default function AppLayout() {
   const { user, signOut } = useAuth();
+  const { organizations, activeOrganizationId, activeOrganization, setActiveOrganizationId, canSwitchOrganization } = useOrganization();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -69,7 +71,7 @@ export default function AppLayout() {
           className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-md shadow-indigo-950/50 ring-1 ring-amber-300/40"
         />
         <div className="min-w-0 leading-tight">
-          <div className="truncate text-sm font-extrabold tracking-wide text-white">4-SON TEXNIKUM</div>
+          <div className="truncate text-sm font-extrabold tracking-wide text-white">{activeOrganization?.short_name?.toUpperCase() || '4-SON TEXNIKUM'}</div>
           <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-300">Davomat tizimi</div>
         </div>
       </div>
@@ -142,11 +144,25 @@ export default function AppLayout() {
                 alt="4-son texnikum davomat logotipi"
                 className="h-8 w-8 shrink-0 rounded-lg object-cover ring-1 ring-amber-300/40 lg:hidden"
               />
-              <span className="truncate text-sm font-bold text-slate-900 lg:hidden">4-SON TEXNIKUM</span>
-              <span className="hidden truncate text-sm font-semibold tracking-tight text-slate-700 lg:inline">{APP_NAME}</span>
+              <span className="truncate text-sm font-bold text-slate-900 lg:hidden">{activeOrganization?.short_name || '4-SON TEXNIKUM'}</span>
+              <span className="hidden truncate text-sm font-semibold tracking-tight text-slate-700 lg:inline">{activeOrganization ? `${activeOrganization.name} — ${APP_NAME}` : APP_NAME}</span>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {canSwitchOrganization && organizations.length > 0 && (
+                <select
+                  aria-label="Faol texnikum"
+                  value={activeOrganizationId ?? ''}
+                  onChange={(e) => setActiveOrganizationId(e.target.value || null)}
+                  className="rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-xs font-semibold text-indigo-900 focus:border-indigo-500 focus:outline-none"
+                >
+                  {organizations.map((org) => (
+                    <option key={org.id} value={org.id}>
+                      {org.short_name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <div className="text-right">
                 <div className="text-sm font-semibold leading-tight text-slate-900">{user.full_name}</div>
                 <div className="text-xs font-medium text-slate-500">{ROLE_LABEL[user.role]}</div>

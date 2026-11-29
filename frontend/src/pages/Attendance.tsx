@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { attendanceService, groupsService, studentsService } from '../services';
 import { getRecurringDutiesForDate, todayTashkent } from '../services/dutyService';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import PageHeader from '../components/PageHeader';
 import { Field, Input, Select, SearchInput } from '../components/Fields';
@@ -17,6 +18,7 @@ const BOX = 'mb-4 rounded-2xl border px-4 py-3 text-sm font-medium shadow-2xs';
 
 export default function Attendance() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useOrganization();
   const role = user?.role;
   const isAdmin = role === 'admin';
   const seeAll = role !== 'group_leader';
@@ -30,8 +32,8 @@ export default function Attendance() {
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
   const notify = (m: string, t: 'ok' | 'err' = 'ok') => { setToast({ m, t }); setTimeout(() => setToast(null), 2500); };
 
-  const groups = useAsync(() => groupsService.list(), []);
-  const locks = useAsync(() => attendanceService.getGroupLocks(date), [date]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const locks = useAsync(() => attendanceService.getGroupLocks(date, false, activeOrganizationId), [date, activeOrganizationId]);
 
   useEffect(() => {
     if (!groupId && groups.data?.length) {
@@ -51,7 +53,7 @@ export default function Attendance() {
   const baseCanEdit = isAdmin || role === 'group_leader' || (isDuty && meOnDuty);
   const canEdit = baseCanEdit && !lockedByOther;
 
-  const students = useAsync(() => (groupId ? studentsService.list(groupId) : Promise.resolve([])), [groupId]);
+  const students = useAsync(() => (groupId ? studentsService.list(groupId, false, activeOrganizationId) : Promise.resolve([])), [groupId]);
   const existing = useAsync(() => (groupId ? attendanceService.get(groupId, date, lesson) : Promise.resolve([])), [groupId, date, lesson]);
 
   useEffect(() => {

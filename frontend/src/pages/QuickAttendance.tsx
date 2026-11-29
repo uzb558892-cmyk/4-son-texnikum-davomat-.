@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { attendanceService, groupsService, studentsService } from '../services';
 import { getRecurringDutiesForDate, todayTashkent } from '../services/dutyService';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import PageHeader from '../components/PageHeader';
 import { Field, Input, Select, SearchInput } from '../components/Fields';
@@ -14,6 +15,7 @@ type SimpleMark = 'present' | 'unexcused';
 
 export default function QuickAttendance() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useOrganization();
   const role = user?.role;
   const isAdmin = role === 'admin';
   const canCheckDuty = role === 'navbatchi' || role === 'group_leader';
@@ -32,8 +34,8 @@ export default function QuickAttendance() {
     setTimeout(() => setToast(null), 2500);
   };
 
-  const groups = useAsync(() => groupsService.list(), []);
-  const locks = useAsync(() => attendanceService.getGroupLocks(date), [date]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const locks = useAsync(() => attendanceService.getGroupLocks(date, false, activeOrganizationId), [date, activeOrganizationId]);
 
   useEffect(() => {
     if (!groupId && groups.data?.length) {
@@ -55,7 +57,7 @@ export default function QuickAttendance() {
   const canEdit = allowed && !lockedByOther;
 
   const students = useAsync(
-    () => (allowed && groupId ? studentsService.list(groupId) : Promise.resolve([])),
+    () => (allowed && groupId ? studentsService.list(groupId, false, activeOrganizationId) : Promise.resolve([])),
     [allowed, groupId]
   );
   const existing = useAsync(
