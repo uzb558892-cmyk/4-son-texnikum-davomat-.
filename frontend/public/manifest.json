@@ -1,0 +1,20 @@
+{
+  "name": "4-son Texnikum Davomat",
+  "short_name": "4-son Davomat",
+  "description": "Texnikum o'quvchilari davomati, guruhlar va hisobotlar tizimi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "lang": "uz",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
