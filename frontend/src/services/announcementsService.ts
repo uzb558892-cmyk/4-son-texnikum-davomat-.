@@ -58,20 +58,31 @@ async function removeStorageUrls(urls: string[]) {
 }
 
 export const announcementsService = {
-  async list(): Promise<Announcement[]> {
-    const { data, error } = await db()
+  async list(organizationId?: string | null): Promise<Announcement[]> {
+    let query = db()
       .from('announcements')
-      .select('id, author_id, author_name, author_role, title, body, image_urls, created_at, updated_at')
+      .select('id, author_id, author_name, author_role, organization_id, title, body, image_urls, created_at, updated_at')
       .order('created_at', { ascending: false });
+
+    if (organizationId) {
+      query = query.eq('organization_id', organizationId);
+    }
+
+    const { data, error } = await query;
     if (error) throw error;
     return (data ?? []) as Announcement[];
   },
 
-  async create(userId: string, input: NewAnnouncementInput): Promise<Announcement> {
+  async create(
+    userId: string,
+    input: NewAnnouncementInput,
+    organizationId?: string | null
+  ): Promise<Announcement> {
     const title = input.title.trim();
     const body = input.body.trim();
     if (!title) throw new Error('E\'lon sarlavhasini kiriting.');
     if (!body) throw new Error('E\'lon matnini kiriting.');
+    if (!organizationId) throw new Error('Texnikum tanlanmagan.');
 
     const image_urls = await uploadFiles(userId, input.files ?? []);
     const { data, error } = await db()
@@ -80,11 +91,12 @@ export const announcementsService = {
         author_id: userId,
         author_name: '',
         author_role: '',
+        organization_id: organizationId,
         title,
         body,
         image_urls
       })
-      .select('id, author_id, author_name, author_role, title, body, image_urls, created_at, updated_at')
+      .select('id, author_id, author_name, author_role, organization_id, title, body, image_urls, created_at, updated_at')
       .single();
 
     if (error) {
@@ -111,7 +123,7 @@ export const announcementsService = {
         image_urls: finalUrls
       })
       .eq('id', id)
-      .select('id, author_id, author_name, author_role, title, body, image_urls, created_at, updated_at')
+      .select('id, author_id, author_name, author_role, organization_id, title, body, image_urls, created_at, updated_at')
       .single();
 
     if (error) {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import { announcementsService } from '../services';
 import type { Announcement, Role } from '../types';
@@ -31,7 +32,8 @@ function roleLabel(role: string): string {
 
 export default function AnnouncementsBoard() {
   const { user } = useAuth();
-  const { data, loading, error, reload } = useAsync(() => announcementsService.list(), []);
+  const { activeOrganizationId } = useOrganization();
+  const { data, loading, error, reload } = useAsync(() => announcementsService.list(activeOrganizationId), [activeOrganizationId]);
 
   const canWrite = !!user && (user.role === 'admin' || user.role === 'navbatchi' || user.role === 'group_leader');
   const canManageItem = (item: Announcement) => !!user && (user.role === 'admin' || item.author_id === user.id);
@@ -78,7 +80,7 @@ export default function AnnouncementsBoard() {
     if (!user || !canWrite) return;
     setSubmitting(true);
     try {
-      await announcementsService.create(user.id, { title, body, files });
+      await announcementsService.create(user.id, { title, body, files }, activeOrganizationId);
       setCreateOpen(false);
       setTitle('');
       setBody('');
