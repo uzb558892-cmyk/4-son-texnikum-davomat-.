@@ -1,7 +1,7 @@
 import type { DashboardStats } from '../types';
 import { db } from './supabase';
 
-const TTL_MS = 30_000;
+const TTL_MS = 180_000;
 const cache = new Map<string, { at: number; data: DashboardStats }>();
 
 export function invalidateDashboardCache(): void {

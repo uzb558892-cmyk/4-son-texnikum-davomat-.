@@ -3,6 +3,18 @@ import { useAuth } from './AuthContext';
 import { usersService, type OrganizationOption } from '../services/usersService';
 
 const STORAGE_KEY = 'active_organization_id';
+const ORGS_CACHE_KEY = 'cached_organizations_v1';
+
+function readCachedOrgs(): OrganizationOption[] {
+  try {
+    const raw = localStorage.getItem(ORGS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as OrganizationOption[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 interface OrganizationValue {
   organizations: OrganizationOption[];
@@ -17,7 +29,7 @@ const Ctx = createContext<OrganizationValue | null>(null);
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [organizations, setOrganizations] = useState<OrganizationOption[]>([]);
+  const [organizations, setOrganizations] = useState<OrganizationOption[]>(() => readCachedOrgs());
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     try {
       return localStorage.getItem(STORAGE_KEY);
@@ -35,12 +47,17 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       return;
     }
     let alive = true;
-    setLoading(true);
+    if (!organizations.length) setLoading(true);
     usersService
       .listOrganizations()
       .then((list) => {
         if (!alive) return;
         setOrganizations(list);
+        try {
+          localStorage.setItem(ORGS_CACHE_KEY, JSON.stringify(list));
+        } catch {
+          /* e'tibor bermaymiz */
+        }
         if (!canSwitchOrganization) {
           setSelectedId(user.organization_id ?? list[0]?.id ?? null);
           return;
@@ -60,7 +77,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => {
-        if (alive) setOrganizations([]);
+        if (alive && !organizations.length) setOrganizations([]);
       })
       .finally(() => {
         if (alive) setLoading(false);

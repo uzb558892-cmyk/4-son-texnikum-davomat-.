@@ -2,6 +2,31 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Profile } from '../types';
 import { authService } from '../services';
 
+const PROFILE_CACHE_KEY = 'cached_user_profile_v1';
+
+function readCachedProfile(): Profile | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Profile;
+    return parsed && parsed.id && parsed.is_active ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedProfile(profile: Profile | null) {
+  try {
+    if (profile && profile.is_active) {
+      localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile));
+    } else {
+      localStorage.removeItem(PROFILE_CACHE_KEY);
+    }
+  } catch {
+    /* e'tibor bermaymiz */
+  }
+}
+
 interface AuthValue {
   user: Profile | null;
   loading: boolean;
@@ -12,22 +37,38 @@ interface AuthValue {
 const Ctx = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialCached = useMemo(() => readCachedProfile(), []);
+  const [user, setUser] = useState<Profile | null>(initialCached);
+  const [loading, setLoading] = useState(!initialCached);
 
   useEffect(() => {
-    authService.currentProfile().then(async (profile) => {
-      if (profile && !profile.is_active) {
-        await authService.signOut();
+    authService
+      .currentProfile()
+      .then(async (profile) => {
+        if (profile && !profile.is_active) {
+          await authService.signOut();
+          writeCachedProfile(null);
+          setUser(null);
+        } else {
+          writeCachedProfile(profile);
+          setUser(profile);
+        }
+      })
+      .catch(() => {
+        writeCachedProfile(null);
         setUser(null);
-      } else setUser(profile);
-    }).catch(() => setUser(null)).finally(() => setLoading(false));
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    setUser(await authService.signIn(email, password));
+    const profile = await authService.signIn(email, password);
+    writeCachedProfile(profile);
+    setUser(profile);
   }, []);
+
   const signOut = useCallback(async () => {
+    writeCachedProfile(null);
     await authService.signOut();
     setUser(null);
   }, []);

@@ -9,7 +9,7 @@ import { OrganizationProvider } from './context/OrganizationContext';
 import type { Role } from './types';
 
 const Login = lazy(() => import('./pages/Login'));
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+import AdminDashboard from './pages/AdminDashboard';
 const LeaderDashboard = lazy(() => import('./pages/LeaderDashboard'));
 const Groups = lazy(() => import('./pages/Groups'));
 const Students = lazy(() => import('./pages/Students'));
