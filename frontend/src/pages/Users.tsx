@@ -44,9 +44,10 @@ export default function Users() {
   };
 
   const all = users.data ?? [];
-  const isPrimary = all.find((u) => u.id === me.data)?.is_primary === true;
+  const meRow = me.data ? all.find((u) => u.id === me.data) : undefined;
+  const isPrimary = meRow?.is_primary === true;
   const adminCount = all.filter((u) => u.role === 'admin').length;
-  const showAddAdmin = isPrimary && adminCount < 3;
+  const showAddAdmin = isPrimary && adminCount < 10;
   const minPass = form && form.role !== 'group_leader' ? 10 : 8;
 
   const rows = useMemo(
