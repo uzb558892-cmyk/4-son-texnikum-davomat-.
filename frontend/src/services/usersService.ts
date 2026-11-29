@@ -3,12 +3,20 @@ import { db } from './supabase';
 
 export type UserRow = Profile & { is_primary?: boolean; job_title?: string | null; phone?: string | null };
 
+export type OrganizationOption = {
+  id: string;
+  code: number;
+  name: string;
+  short_name: string;
+};
+
 export type NewAdminInput = {
   email: string;
   password: string;
   full_name: string;
   phone: string;
   job_title: string;
+  organization_id?: string | null;
 };
 
 export type NewStaffInput = {
@@ -89,13 +97,23 @@ export const usersService = {
   async resetPassword(id: string, password: string): Promise<void> {
     await call('manage-user', { action: 'reset_password', user_id: id, password });
   },
+  async listOrganizations(): Promise<OrganizationOption[]> {
+    const { data, error } = await db()
+      .from('organizations')
+      .select('id, code, name, short_name')
+      .eq('is_active', true)
+      .order('code', { ascending: true });
+    if (error) throw error;
+    return (data ?? []) as OrganizationOption[];
+  },
   async createAdmin(a: NewAdminInput): Promise<void> {
     await call('create-admin', {
       email: a.email.trim(),
       password: a.password,
       full_name: a.full_name.trim(),
       phone: a.phone.trim() || null,
-      job_title: a.job_title.trim() || null
+      job_title: a.job_title.trim() || null,
+      organization_id: a.organization_id || null
     });
   },
   async manageAdmin(id: string, action: 'activate' | 'deactivate' | 'delete'): Promise<void> {

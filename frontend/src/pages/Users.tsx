@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { groupsService, usersService } from '../services';
 import { db } from '../services/supabase';
-import type { NewAdminInput, UserPatch, UserRow } from '../services/usersService';
+import type { NewAdminInput, OrganizationOption, UserPatch, UserRow } from '../services/usersService';
 import { useAsync } from '../hooks/useAsync';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
@@ -24,11 +24,12 @@ const empty: UserForm = {
   phone: '',
   job_title: ''
 };
-const emptyAdmin: NewAdminInput = { email: '', password: '', full_name: '', phone: '', job_title: '' };
+const emptyAdmin: NewAdminInput = { email: '', password: '', full_name: '', phone: '', job_title: '', organization_id: null };
 
 export default function Users() {
   const users = useAsync(() => usersService.list(), []);
   const groups = useAsync(() => groupsService.list(), []);
+  const orgs = useAsync<OrganizationOption[]>(() => usersService.listOrganizations(), []);
   const me = useAsync(async () => {
     const uid = (await db().auth.getUser()).data.user?.id ?? null;
     if (!uid) return { id: null as string | null, is_primary: false };
@@ -294,7 +295,13 @@ export default function Users() {
           <>
             <SearchInput value={q} onChange={setQ} placeholder="Ism yoki email..." />
             {showAddAdmin && (
-              <Button variant="secondary" onClick={() => setAdminForm(emptyAdmin)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const defaultOrg = (orgs.data ?? []).find((o) => o.code === 4)?.id ?? (orgs.data ?? [])[0]?.id ?? null;
+                  setAdminForm({ ...emptyAdmin, organization_id: defaultOrg });
+                }}
+              >
                 + Administrator qo&apos;shish
               </Button>
             )}
@@ -328,6 +335,18 @@ export default function Users() {
                 value={adminForm.password}
                 onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
               />
+            </Field>
+            <Field label="Texnikum">
+              <Select
+                value={adminForm.organization_id ?? ''}
+                onChange={(e) => setAdminForm({ ...adminForm, organization_id: e.target.value || null })}
+              >
+                {(orgs.data ?? []).map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </Select>
             </Field>
             <Field label="Lavozimi">
               <Input
