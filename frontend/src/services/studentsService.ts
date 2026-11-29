@@ -10,7 +10,7 @@ export interface ParentCodeRow {
   parent_code: string;
 }
 
-const TTL_MS = 45_000;
+const TTL_MS = 300_000;
 const cache = new Map<string, { at: number; data: Student[] }>();
 const inflight = new Map<string, Promise<Student[]>>();
 

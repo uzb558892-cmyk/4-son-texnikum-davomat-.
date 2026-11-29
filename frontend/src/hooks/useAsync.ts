@@ -7,13 +7,19 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
+  const hasLoadedOnce = useRef(false);
 
   const run = useCallback(() => {
     const id = ++seq.current;
-    setLoading(true);
+    if (!hasLoadedOnce.current) setLoading(true);
     setError(null);
     fn()
-      .then((r) => id === seq.current && setData(r))
+      .then((r) => {
+        if (id === seq.current) {
+          hasLoadedOnce.current = true;
+          setData(r);
+        }
+      })
       .catch((e) => id === seq.current && setError(errorMessage(e)))
       .finally(() => id === seq.current && setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps

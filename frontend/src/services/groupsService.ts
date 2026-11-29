@@ -7,7 +7,7 @@ function sortGroups(list: Group[]): Group[] {
   );
 }
 
-const TTL_MS = 60_000;
+const TTL_MS = 300_000;
 const cachedList = new Map<string, { at: number; data: Group[] }>();
 const inflightList = new Map<string, Promise<Group[]>>();
 
