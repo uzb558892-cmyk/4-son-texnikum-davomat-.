@@ -64,10 +64,9 @@ export const AdminPayments: React.FC = () => {
     setBusyId(id);
     setNotice(null);
 
-    const { error } = await supabase
-      .from('payment_requests')
-      .update({ status: 'rejected' })
-      .eq('id', id);
+    const { error } = await supabase.rpc('reject_payment_request', {
+      request_id: id,
+    });
 
     setBusyId(null);
     if (error) {

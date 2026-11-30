@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../services/supabase';
 
 interface PremiumModalProps {
@@ -7,15 +7,47 @@ interface PremiumModalProps {
   userId: string;
 }
 
+interface MyRequestSummary {
+  id: string;
+  plan: 'monthly' | 'yearly';
+  amount: number;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+}
+
 const TBC_CARD_NUMBER = '9860 3501 5506 8900';
 const TBC_CARD_HOLDER = '4-SON TEXNIKUM DAVOMAT';
 
 export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, userId }) => {
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'yearly'>('yearly');
+  const [senderInfo, setSenderInfo] = useState('');
   const [receiptInfo, setReceiptInfo] = useState('');
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [lastRequest, setLastRequest] = useState<MyRequestSummary | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !userId || !supabase) return;
+
+    let active = true;
+    supabase
+      .from('payment_requests')
+      .select('id, plan, amount, status, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data) {
+          setLastRequest(data as MyRequestSummary);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, userId]);
 
   if (!isOpen) return null;
 
@@ -38,34 +70,69 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
     setLoading(true);
     setMessage(null);
 
-    const { error } = await supabase.from('payment_requests').insert([
-      {
-        user_id: userId,
-        plan: selectedPlan,
-        amount,
-        receipt_url: receiptInfo.trim(),
-        status: 'pending',
-      },
-    ]);
+    const combinedNote = senderInfo.trim()
+      ? `${senderInfo.trim()} | ${receiptInfo.trim()}`
+      : receiptInfo.trim();
+
+    const { data, error } = await supabase
+      .from('payment_requests')
+      .insert([
+        {
+          user_id: userId,
+          plan: selectedPlan,
+          amount,
+          receipt_url: combinedNote,
+          status: 'pending',
+        },
+      ])
+      .select('id, plan, amount, status, created_at')
+      .single();
 
     setLoading(false);
     if (error) {
       setMessage('Xatolik: ' + error.message);
     } else {
+      if (data) setLastRequest(data as MyRequestSummary);
       setMessage(`So‘rov yuborildi! Tasdiqlangach obuna ${durationLabel}ga faollashadi.`);
       setReceiptInfo('');
     }
   };
 
+  const statusBadge: Record<MyRequestSummary['status'], { text: string; cls: string }> = {
+    pending: { text: 'Tekshirilmoqda', cls: 'bg-amber-100 text-amber-800' },
+    approved: { text: 'Tasdiqlangan', cls: 'bg-emerald-100 text-emerald-800' },
+    rejected: { text: 'Rad etilgan', cls: 'bg-rose-100 text-rose-800' },
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 text-gray-900 shadow-xl">
-        <div className="flex items-center justify-between mb-4">
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 text-gray-900 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-3">
           <h2 className="text-xl font-bold">Premium Obuna</h2>
           <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-800 text-lg">
             ✕
           </button>
         </div>
+
+        <p className="text-xs text-gray-600 mb-4">
+          O‘qituvchi va administratorlar uchun davomat, o‘quvchilar, guruhlar va hisobot modullari uchun obuna.
+          Ota-onalar sahifasi esa har doim bepul.
+        </p>
+
+        {lastRequest && (
+          <div className="mb-4 rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-gray-800">Oxirgi so‘rovingiz:</span>
+              <span className={`rounded-full px-2.5 py-0.5 font-semibold ${statusBadge[lastRequest.status].cls}`}>
+                {statusBadge[lastRequest.status].text}
+              </span>
+            </div>
+            <div className="mt-1 text-gray-600">
+              {lastRequest.plan === 'yearly' ? 'Yillik (365 kun)' : 'Oylik (30 kun)'} —{' '}
+              {lastRequest.amount.toLocaleString('uz-UZ')} so‘m
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3 mb-5">
           <button
@@ -114,6 +181,20 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Ism-familiya, lavozim va texnikum
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Masalan: Aliyev Vali, o‘qituvchi, 2-son Texnikum"
+              value={senderInfo}
+              onChange={(e) => setSenderInfo(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+          </div>
+
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">
               Chek havolasi yoki to‘lov vaqti / izoh
