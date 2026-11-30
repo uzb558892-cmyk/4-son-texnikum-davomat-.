@@ -4,6 +4,7 @@ import type { UserRow } from '../services/usersService';
 import { dutyService, todayTashkent, type DutyRow } from '../services/dutyService';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
+import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
 import { Field, Input, Select } from '../components/Fields';
@@ -23,11 +24,12 @@ function fmtDate(d: string): string {
 
 export default function DutySchedule() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useOrganization();
   const isAdmin = user?.role === 'admin';
   const isDuty = user?.role === 'navbatchi';
   const today = todayTashkent();
   const [month, setMonth] = useState(today.slice(0, 7));
-  const duty = useAsync(() => dutyService.list(month), [month]);
+  const duty = useAsync(() => dutyService.list(month, activeOrganizationId), [month, activeOrganizationId]);
   const users = useAsync(() => (isAdmin ? usersService.list() : Promise.resolve([])), [isAdmin]);
   const [add, setAdd] = useState<{ userId: string; date: string } | null>(null);
   const [saving, setSaving] = useState(false);

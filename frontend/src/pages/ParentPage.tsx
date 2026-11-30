@@ -54,11 +54,13 @@ export default function ParentPage() {
     ? Math.min(100, Math.round((data.unexcused_hours / Math.max(1, data.threshold_hours)) * 100))
     : 0;
 
+  const orgTitle = data?.organization_name || APP_NAME;
+
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-8">
       <div className="mx-auto w-full max-w-md space-y-5">
         <div className="rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-900 p-5 text-center text-white shadow-lg shadow-indigo-950/15">
-          <div className="text-[11px] font-bold uppercase tracking-widest text-indigo-300">{APP_NAME}</div>
+          <div className="text-[11px] font-bold uppercase tracking-widest text-indigo-300">{orgTitle}</div>
           <h1 className="mt-1 text-xl font-bold tracking-tight">Ota-onalar nazorat portali</h1>
           <p className="mt-1 text-xs text-indigo-200/85">
             Farzandingiz davomati va ogohlantirish chegarasini tekshiring
@@ -93,7 +95,9 @@ export default function ParentPage() {
           <div className="space-y-4">
             <div className="card p-5">
               <div className="text-lg font-bold text-slate-900">{data.full_name}</div>
-              <div className="mt-0.5 text-sm font-medium text-indigo-700">Guruh: {data.group_name}</div>
+              <div className="mt-0.5 text-sm font-medium text-indigo-700">
+                {orgTitle} · Guruh: {data.group_name}
+              </div>
 
               <div className="mt-4 grid grid-cols-2 gap-3 text-center">
                 <div className="rounded-xl border border-rose-200/70 bg-rose-50/80 p-3.5">

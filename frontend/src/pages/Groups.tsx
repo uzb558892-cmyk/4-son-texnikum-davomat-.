@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { groupsService, usersService } from '../services';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
+import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
@@ -120,6 +121,7 @@ export default function Groups() {
   }
 
   return (
+    <PremiumGate featureName="Guruhlar" userId={user?.id} userEmail={user?.email}>
     <>
       <PageHeader
         title="Guruhlar"
@@ -181,5 +183,7 @@ export default function Groups() {
 
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </>
+  );
+    </PremiumGate>
   );
 }

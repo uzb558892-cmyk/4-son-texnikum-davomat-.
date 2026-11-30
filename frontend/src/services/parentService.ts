@@ -10,6 +10,7 @@ export interface ParentRecord {
 export interface ParentView {
   full_name: string;
   group_name: string;
+  organization_name?: string;
   threshold_hours: number;
   unexcused_hours: number;
   excused_hours: number;

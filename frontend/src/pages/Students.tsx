@@ -3,6 +3,7 @@ import { groupsService, studentsService } from '../services';
 import { useAsync } from '../hooks/useAsync';
 import { useDebounce } from '../hooks/useDebounce';
 import { useAuth } from '../context/AuthContext';
+import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
@@ -156,6 +157,7 @@ export default function Students() {
   }
 
   return (
+    <PremiumGate featureName="O‘quvchilar" userId={user?.id} userEmail={user?.email}>
     <>
       <PageHeader
         title="O'quvchilar"
@@ -283,5 +285,7 @@ export default function Students() {
 
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </>
+  );
+    </PremiumGate>
   );
 }

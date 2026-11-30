@@ -14,10 +14,10 @@ export function todayTashkent(): string {
 }
 
 /**
- * Doimiy (cheksiz) haftalik navbatchilik jadvali:
+ * Faqat 4-son texnikum uchun haftalik navbatchilik jadvali:
  * 1=Dushanba, 2=Seshanba, 3=Chorshanba, 4=Payshanba, 5=Juma, 6=Shanba
  */
-export const RECURRING_WEEKLY_DUTY: Record<number, Array<{ userId: string; name: string }>> = {
+export const ORG4_RECURRING_WEEKLY_DUTY: Record<number, Array<{ userId: string; name: string }>> = {
   1: [
     { userId: '56c9958f-0a6c-421c-bb74-02dcede09888', name: "ULUG'BEK" },
     { userId: '56f3730d-c6d0-42f8-8697-39e1163f7c54', name: "MUSAHON" }
@@ -49,9 +49,10 @@ function getWeekdayMonToSun(dateStr: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=Yakshanba, 1=Dushanba .. 6=Shanba
 }
 
-export function getRecurringDutiesForDate(dateStr: string): DutyRow[] {
+export function getRecurringDutiesForDate(dateStr: string, isOrg4 = true): DutyRow[] {
+  if (!isOrg4) return [];
   const dow = getWeekdayMonToSun(dateStr);
-  const assigned = RECURRING_WEEKLY_DUTY[dow] ?? [];
+  const assigned = ORG4_RECURRING_WEEKLY_DUTY[dow] ?? [];
   return assigned.map((person, idx) => ({
     id: `recurring-${dateStr}-${person.userId}-${idx}`,
     duty_user_id: person.userId,
@@ -62,13 +63,23 @@ export function getRecurringDutiesForDate(dateStr: string): DutyRow[] {
 }
 
 export const dutyService = {
-  async list(month: string): Promise<DutyRow[]> {
+  async list(month: string, organizationId?: string | null): Promise<DutyRow[]> {
+    let isOrg4 = true;
+    if (organizationId) {
+      const { data } = await db()
+        .from('organizations')
+        .select('code')
+        .eq('id', organizationId)
+        .maybeSingle();
+      isOrg4 = data?.code === 4;
+    }
+
     const [y, m] = month.split('-').map(Number);
     const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const rows: DutyRow[] = [];
     for (let day = 1; day <= last; day++) {
       const ds = `${month}-${String(day).padStart(2, '0')}`;
-      rows.push(...getRecurringDutiesForDate(ds));
+      rows.push(...getRecurringDutiesForDate(ds, isOrg4));
     }
     return rows;
   },
