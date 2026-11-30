@@ -3,6 +3,7 @@ import { groupsService, reportsService } from '../services';
 import { db } from '../services/supabase';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
+import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
@@ -378,6 +379,7 @@ export default function Reports() {
   ];
 
   return (
+    <PremiumGate featureName="Hisobotlar" userId={user?.id}>
     <>
       <PageHeader title="Hisobotlar" subtitle={title}
         actions={<>
@@ -400,5 +402,7 @@ export default function Reports() {
       {report.error && <ErrorBox message={report.error} onRetry={report.reload} />}
       <DataTable columns={cols} rows={rows} rowKey={(r) => r.key} loading={report.loading} pageSize={15} />
     </>
+  );
+    </PremiumGate>
   );
 }
