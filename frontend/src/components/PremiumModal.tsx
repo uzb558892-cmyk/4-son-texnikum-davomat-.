@@ -7,7 +7,7 @@ interface PremiumModalProps {
   userId: string;
 }
 
-const TBC_CARD_NUMBER = '8600 1234 5678 9012';
+const TBC_CARD_NUMBER = '9860 3501 5506 8900';
 const TBC_CARD_HOLDER = '4-SON TEXNIKUM DAVOMAT';
 
 export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, userId }) => {
