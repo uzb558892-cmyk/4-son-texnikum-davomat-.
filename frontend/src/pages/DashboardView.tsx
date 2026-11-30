@@ -123,7 +123,9 @@ export default function DashboardView({
     (async () => {
       try {
         const client = db();
-        let q = client.from('attendance').select('group_id, student_id, status').eq('lesson_date', today);
+        setLive({ byGroup: {}, totals: { present: 0, excused: 0, unexcused: 0, skipped: 0 } });
+        if (!activeOrganizationId) return;
+        let q = client.from('attendance').select('group_id, student_id, status').eq('lesson_date', today).eq('organization_id', activeOrganizationId);
         if (effectiveGroupId) q = q.eq('group_id', effectiveGroupId);
         const { data, error } = await q;
         if (error) throw error;
@@ -193,7 +195,7 @@ export default function DashboardView({
     return () => {
       cancelled = true;
     };
-  }, [effectiveGroupId, today]);
+  }, [effectiveGroupId, today, activeOrganizationId]);
 
   const d = stats.data as (Record<string, any> & {
     present: number;
