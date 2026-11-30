@@ -23,16 +23,19 @@ export const PremiumGate: React.FC<PremiumGateProps> = ({
   }
 
   if (isPremium) {
+    const showPaidBadge = plan !== 'free';
     return (
       <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3.5 py-2 text-xs text-amber-900 border border-amber-200">
-          <span>
-            Premium faol ({plan === 'yearly' ? 'Yillik — 50 000 so‘m' : 'Oylik — 8 000 so‘m'})
-          </span>
-          {expiresAt && (
-            <span>Tugash sanasi: {new Date(expiresAt).toLocaleDateString('uz-UZ')}</span>
-          )}
-        </div>
+        {showPaidBadge && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3.5 py-2 text-xs text-amber-900 border border-amber-200">
+            <span>
+              Premium faol ({plan === 'yearly' ? 'Yillik — 50 000 so‘m' : 'Oylik — 8 000 so‘m'})
+            </span>
+            {expiresAt && (
+              <span>Tugash sanasi: {new Date(expiresAt).toLocaleDateString('uz-UZ')}</span>
+            )}
+          </div>
+        )}
         {children}
       </div>
     );
