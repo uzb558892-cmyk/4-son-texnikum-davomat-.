@@ -379,7 +379,7 @@ export default function Reports() {
   ];
 
   return (
-    <PremiumGate featureName="Hisobotlar" userId={user?.id}>
+    <PremiumGate featureName="Hisobotlar" userId={user?.id} userEmail={user?.email}>
     <>
       <PageHeader title="Hisobotlar" subtitle={title}
         actions={<>
