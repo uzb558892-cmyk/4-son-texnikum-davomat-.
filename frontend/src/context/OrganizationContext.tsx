@@ -2,11 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAuth } from './AuthContext';
 import { usersService, type OrganizationOption } from '../services/usersService';
 
-const STORAGE_KEY = 'active_organization_id';
-const ORGS_CACHE_KEY = 'cached_organizations_v1';
+const STORAGE_KEY = 'active_organization_id_v2';
+const ORGS_CACHE_KEY = 'cached_organizations_v2';
 
 function readCachedOrgs(): OrganizationOption[] {
   try {
+    localStorage.removeItem('cached_organizations_v1');
     const raw = localStorage.getItem(ORGS_CACHE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
@@ -32,6 +33,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [organizations, setOrganizations] = useState<OrganizationOption[]>(() => readCachedOrgs());
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     try {
+      localStorage.removeItem('active_organization_id');
       return localStorage.getItem(STORAGE_KEY);
     } catch {
       return null;
@@ -49,7 +51,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       return;
     }
     let alive = true;
-    if (!organizations.length) setLoading(true);
+    setLoading(true);
     usersService
       .listOrganizations()
       .then((list) => {
@@ -79,7 +81,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => {
-        if (alive && !organizations.length) setOrganizations([]);
+        if (alive) setOrganizations([]);
       })
       .finally(() => {
         if (alive) setLoading(false);

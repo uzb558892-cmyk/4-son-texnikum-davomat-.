@@ -2,11 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Profile } from '../types';
 import { authService } from '../services';
 
-const PROFILE_CACHE_KEY = 'cached_user_profile_v1';
+const PROFILE_CACHE_KEY = 'cached_user_profile_v2';
 const READONLY_EMAILS = ['2-administrator@gmail.com'].map((v) => v.trim().toLowerCase());
 
 function readCachedProfile(): Profile | null {
   try {
+    localStorage.removeItem('cached_user_profile_v1');
     const raw = localStorage.getItem(PROFILE_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Profile;
@@ -41,26 +42,33 @@ const Ctx = createContext<AuthValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const initialCached = useMemo(() => readCachedProfile(), []);
   const [user, setUser] = useState<Profile | null>(initialCached);
-  const [loading, setLoading] = useState(!initialCached);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let alive = true;
     authService
       .currentProfile()
       .then(async (profile) => {
+        if (!alive) return;
         if (profile && !profile.is_active) {
           await authService.signOut();
           writeCachedProfile(null);
-          setUser(null);
+          if (alive) setUser(null);
         } else {
           writeCachedProfile(profile);
-          setUser(profile);
+          if (alive) setUser(profile);
         }
       })
       .catch(() => {
         writeCachedProfile(null);
-        setUser(null);
+        if (alive) setUser(null);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
