@@ -28,7 +28,7 @@ const NAV: NavItem[] = [
   { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings', roles: ALL }
 ];
 
-const BOTTOM = ['/admin', '/guruh-rahbari', '/navbatchi', '/davomat', '/oquvchilar', '/ogohlantirishlar'];
+const BOTTOM = ['/admin', '/davomat', '/oquvchilar', '/ogohlantirishlar'];
 
 export default function AppLayout() {
   const { user, signOut } = useAuth();
