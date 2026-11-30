@@ -21,7 +21,7 @@ import {
 import type { Student } from '../types';
 
 export default function Students() {
-  const { user } = useAuth();
+  const { user, isReadOnly } = useAuth();
   const { activeOrganizationId } = useOrganization();
   const isAdmin = user?.role === 'admin';
   const seeAll = user?.role !== 'group_leader';
@@ -139,7 +139,8 @@ export default function Students() {
       key: 'a',
       header: '',
       className: 'text-right',
-      render: (s) => (
+      render: (s) =>
+        isReadOnly ? null : (
         <div className="flex justify-end gap-1.5">
           <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setEdit(s)}>
             Tahrirlash

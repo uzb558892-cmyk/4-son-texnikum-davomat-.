@@ -14,7 +14,7 @@ import { errorMessage } from '../utils/format';
 import type { Group } from '../types';
 
 export default function Groups() {
-  const { user } = useAuth();
+  const { user, isReadOnly } = useAuth();
   const { activeOrganizationId } = useOrganization();
   const isAdmin = user?.role === 'admin';
   const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
@@ -103,7 +103,8 @@ export default function Groups() {
       key: 'a',
       header: '',
       className: 'text-right',
-      render: (g) => (
+      render: (g) =>
+        isReadOnly ? null : (
         <div className="flex justify-end gap-1.5">
           <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setEdit(g)}>
             Tahrirlash
@@ -129,7 +130,7 @@ export default function Groups() {
         actions={
           <>
             <SearchInput value={q} onChange={setQ} placeholder="Guruh qidirish..." />
-            {isAdmin && <Button onClick={() => setEdit({ course: 1 })}>+ Guruh qo&apos;shish</Button>}
+            {isAdmin && !isReadOnly && <Button onClick={() => setEdit({ course: 1 })}>+ Guruh qo&apos;shish</Button>}
           </>
         }
       />

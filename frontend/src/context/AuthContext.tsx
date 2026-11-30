@@ -3,6 +3,7 @@ import type { Profile } from '../types';
 import { authService } from '../services';
 
 const PROFILE_CACHE_KEY = 'cached_user_profile_v1';
+const READONLY_EMAILS = ['2-administrator@gmail.com'].map((v) => v.trim().toLowerCase());
 
 function readCachedProfile(): Profile | null {
   try {
@@ -30,6 +31,7 @@ function writeCachedProfile(profile: Profile | null) {
 interface AuthValue {
   user: Profile | null;
   loading: boolean;
+  isReadOnly: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -73,7 +75,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, signIn, signOut }), [user, loading, signIn, signOut]);
+  const isReadOnly = useMemo(() => {
+    const email = (user?.email || '').trim().toLowerCase();
+    return Boolean(email && READONLY_EMAILS.includes(email));
+  }, [user?.email]);
+
+  const value = useMemo(
+    () => ({ user, loading, isReadOnly, signIn, signOut }),
+    [user, loading, isReadOnly, signIn, signOut]
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

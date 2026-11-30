@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { useOrganization } from '../context/OrganizationContext';
 import { groupsService, usersService } from '../services';
 import { db } from '../services/supabase';
@@ -28,6 +29,7 @@ const empty: UserForm = {
 const emptyAdmin: NewAdminInput = { email: '', password: '', full_name: '', phone: '', job_title: '', organization_id: null };
 
 export default function Users() {
+  const { isReadOnly } = useAuth();
   const { activeOrganizationId } = useOrganization();
   const users = useAsync(() => usersService.list(), []);
   const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
@@ -55,7 +57,7 @@ export default function Users() {
   const meRow = me.data?.id ? all.find((u) => u.id === me.data?.id) : undefined;
   const isPrimary = me.data?.is_primary === true || meRow?.is_primary === true;
   const adminCount = all.filter((u) => u.role === 'admin').length;
-  const showAddAdmin = isPrimary && adminCount < 10;
+  const showAddAdmin = !isReadOnly && isPrimary && adminCount < 10;
   const minPass = form && form.role !== 'group_leader' ? 10 : 8;
 
   const rows = useMemo(
@@ -177,7 +179,7 @@ export default function Users() {
   };
 
   const adminActions = (u: UserRow) => {
-    if (u.is_primary || u.id === me.data?.id || !isPrimary) {
+    if (isReadOnly || u.is_primary || u.id === me.data?.id || !isPrimary) {
       return (
         <span className="inline-flex items-center rounded-full bg-indigo-50/70 px-2.5 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200/70">
           Himoyalangan
@@ -254,7 +256,7 @@ export default function Users() {
       header: '',
       className: 'text-right',
       render: (u) =>
-        u.role === 'admin' ? (
+        isReadOnly ? null : u.role === 'admin' ? (
           adminActions(u)
         ) : (
           <div className="flex justify-end gap-1.5">
@@ -307,7 +309,7 @@ export default function Users() {
                 + Administrator qo&apos;shish
               </Button>
             )}
-            <Button onClick={() => setForm(empty)}>+ Foydalanuvchi qo&apos;shish</Button>
+            {!isReadOnly && <Button onClick={() => setForm(empty)}>+ Foydalanuvchi qo&apos;shish</Button>}
           </>
         }
       />
