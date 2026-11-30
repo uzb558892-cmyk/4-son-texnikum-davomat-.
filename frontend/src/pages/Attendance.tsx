@@ -18,7 +18,7 @@ interface Mark { status: AttendanceStatus }
 const BOX = 'mb-4 rounded-2xl border px-4 py-3 text-sm font-medium shadow-2xs';
 
 export default function Attendance() {
-  const { user } = useAuth();
+  const { user, isReadOnly } = useAuth();
   const { activeOrganizationId } = useOrganization();
   const role = user?.role;
   const isAdmin = role === 'admin';
@@ -52,7 +52,7 @@ export default function Attendance() {
 
   const meOnDuty = !!user && getRecurringDutiesForDate(todayTashkent()).some((r) => r.duty_user_id === user.id);
   const baseCanEdit = isAdmin || role === 'group_leader' || (isDuty && meOnDuty);
-  const canEdit = baseCanEdit && !lockedByOther;
+  const canEdit = baseCanEdit && !lockedByOther && !isReadOnly;
 
   const students = useAsync(() => (groupId ? studentsService.list(groupId, false, activeOrganizationId) : Promise.resolve([])), [groupId]);
   const existing = useAsync(() => (groupId ? attendanceService.get(groupId, date, lesson) : Promise.resolve([])), [groupId, date, lesson]);

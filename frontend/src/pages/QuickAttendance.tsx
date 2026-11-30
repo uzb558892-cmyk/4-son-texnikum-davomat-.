@@ -15,7 +15,7 @@ import type { AttendanceRecord } from '../types';
 type SimpleMark = 'present' | 'unexcused';
 
 export default function QuickAttendance() {
-  const { user } = useAuth();
+  const { user, isReadOnly } = useAuth();
   const { activeOrganizationId } = useOrganization();
   const role = user?.role;
   const isAdmin = role === 'admin';
@@ -55,7 +55,7 @@ export default function QuickAttendance() {
 
   const currentLock = groupId ? (locks.data ?? {})[groupId] : undefined;
   const lockedByOther = !isAdmin && !!currentLock && !!user && currentLock.markedBy !== user.id;
-  const canEdit = allowed && !lockedByOther;
+  const canEdit = allowed && !lockedByOther && !isReadOnly;
 
   const students = useAsync(
     () => (allowed && groupId ? studentsService.list(groupId, false, activeOrganizationId) : Promise.resolve([])),
