@@ -4,6 +4,7 @@ const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const WEBHOOK_SECRET = Deno.env.get('TELEGRAM_WEBHOOK_SECRET') ?? '';
 
 const adminDb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -170,6 +171,18 @@ async function showGroupReport(chatId: number, groupId: string, messageId?: numb
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { status: 200 });
+  }
+  if (req.method !== 'POST') {
+    return new Response('Method Not Allowed', { status: 405 });
+  }
+  if (WEBHOOK_SECRET) {
+    const sig = req.headers.get('x-telegram-bot-api-secret-token') ?? '';
+    if (sig !== WEBHOOK_SECRET) {
+      return new Response('Forbidden', { status: 403 });
+    }
+  }
   if (req.method !== 'POST') {
     return new Response('OK', { status: 200 });
   }
