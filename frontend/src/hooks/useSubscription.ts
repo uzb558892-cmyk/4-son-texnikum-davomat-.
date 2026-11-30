@@ -1,0 +1,63 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../services/supabase';
+
+export interface SubscriptionState {
+  plan: 'free' | 'monthly' | 'yearly';
+  isPremium: boolean;
+  expiresAt: string | null;
+  loading: boolean;
+}
+
+export function useSubscription(userId?: string | null): SubscriptionState {
+  const [plan, setPlan] = useState<'free' | 'monthly' | 'yearly'>('free');
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [isPremium, setIsPremium] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!userId || !client) {
+      setPlan('free');
+      setExpiresAt(null);
+      setIsPremium(false);
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    async function loadSub() {
+      setLoading(true);
+      const { data, error } = await client!
+        .from('subscriptions')
+        .select('plan, status, expires_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (error || !data) {
+        setPlan('free');
+        setExpiresAt(null);
+        setIsPremium(false);
+        setLoading(false);
+        return;
+      }
+
+      const notExpired = data.expires_at ? new Date(data.expires_at).getTime() > Date.now() : false;
+      const premiumActive = data.plan !== 'free' && data.status === 'active' && notExpired;
+
+      setPlan(premiumActive ? data.plan : 'free');
+      setExpiresAt(data.expires_at);
+      setIsPremium(premiumActive);
+      setLoading(false);
+    }
+
+    loadSub();
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  return { plan, isPremium, expiresAt, loading };
+}
