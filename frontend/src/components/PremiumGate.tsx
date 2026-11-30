@@ -4,16 +4,18 @@ import { PremiumModal } from './PremiumModal';
 
 interface PremiumGateProps {
   userId?: string | null;
+  userEmail?: string | null;
   featureName?: string;
   children: React.ReactNode;
 }
 
 export const PremiumGate: React.FC<PremiumGateProps> = ({
   userId,
+  userEmail,
   featureName = 'Ushbu bo‘lim',
   children,
 }) => {
-  const { isPremium, loading, plan, expiresAt } = useSubscription(userId);
+  const { isPremium, loading, plan, expiresAt } = useSubscription(userId, userEmail);
   const [modalOpen, setModalOpen] = useState(false);
 
   if (loading) {

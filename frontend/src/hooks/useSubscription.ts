@@ -8,13 +8,29 @@ export interface SubscriptionState {
   loading: boolean;
 }
 
-export function useSubscription(userId?: string | null): SubscriptionState {
+const OWNER_EMAILS = ['uzb558892@gmail.com'].map((v) => v.trim().toLowerCase());
+
+export function useSubscription(
+  userId?: string | null,
+  userEmail?: string | null
+): SubscriptionState {
   const [plan, setPlan] = useState<'free' | 'monthly' | 'yearly'>('free');
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [isPremium, setIsPremium] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const normalizedEmail = (userEmail || '').trim().toLowerCase();
+    const isOwner = Boolean(normalizedEmail && OWNER_EMAILS.includes(normalizedEmail));
+
+    if (isOwner) {
+      setPlan('yearly');
+      setExpiresAt(null);
+      setIsPremium(true);
+      setLoading(false);
+      return;
+    }
+
     const client = supabase;
     if (!userId || !client) {
       setPlan('free');
@@ -44,8 +60,11 @@ export function useSubscription(userId?: string | null): SubscriptionState {
         return;
       }
 
-      const notExpired = data.expires_at ? new Date(data.expires_at).getTime() > Date.now() : false;
-      const premiumActive = data.plan !== 'free' && data.status === 'active' && notExpired;
+      const notExpired = data.expires_at
+        ? new Date(data.expires_at).getTime() > Date.now()
+        : false;
+      const premiumActive =
+        data.plan !== 'free' && data.status === 'active' && notExpired;
 
       setPlan(premiumActive ? data.plan : 'free');
       setExpiresAt(data.expires_at);
@@ -57,7 +76,7 @@ export function useSubscription(userId?: string | null): SubscriptionState {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, userEmail]);
 
   return { plan, isPremium, expiresAt, loading };
 }
