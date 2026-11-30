@@ -75,14 +75,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const isReadOnly = useMemo(() => {
+  const isBlockedAccount = useMemo(() => {
     const email = (user?.email || '').trim().toLowerCase();
     return Boolean(email && READONLY_EMAILS.includes(email));
   }, [user?.email]);
 
+  const effectiveUser = isBlockedAccount ? null : user;
+  const isReadOnly = false;
+
   const value = useMemo(
-    () => ({ user, loading, isReadOnly, signIn, signOut }),
-    [user, loading, isReadOnly, signIn, signOut]
+    () => ({ user: effectiveUser, loading, isReadOnly, signIn, signOut }),
+    [effectiveUser, loading, isReadOnly, signIn, signOut]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
