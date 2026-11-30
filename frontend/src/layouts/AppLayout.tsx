@@ -39,8 +39,8 @@ export default function AppLayout() {
   const canCheckDuty = user?.role === 'navbatchi' || user?.role === 'group_leader';
   const today = todayTashkent();
   const duty = useAsync(
-    () => (canCheckDuty ? dutyService.list(today.slice(0, 7)) : Promise.resolve([] as DutyRow[])),
-    [canCheckDuty, today]
+    () => (canCheckDuty ? dutyService.list(today.slice(0, 7), activeOrganizationId) : Promise.resolve([] as DutyRow[])),
+    [canCheckDuty, today, activeOrganizationId]
   );
 
   if (!user) return null;
