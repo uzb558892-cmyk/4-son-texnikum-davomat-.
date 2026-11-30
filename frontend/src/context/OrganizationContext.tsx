@@ -39,7 +39,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   });
   const [loading, setLoading] = useState(false);
 
-  const canSwitchOrganization = user?.role === 'admin';
+  const BLOCKED_EMAILS = ['2-administrator@gmail.com'].map((v) => v.trim().toLowerCase());
+  const userEmail = (user?.email || '').trim().toLowerCase();
+  const canSwitchOrganization = Boolean(user) && !BLOCKED_EMAILS.includes(userEmail);
 
   useEffect(() => {
     if (!user) {
