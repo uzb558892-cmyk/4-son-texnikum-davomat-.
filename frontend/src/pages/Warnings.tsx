@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { groupsService, warningsService } from '../services';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
+import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
 import DataTable, { type Column } from '../components/DataTable';
@@ -84,6 +85,7 @@ export default function Warnings() {
   ];
 
   return (
+    <PremiumGate featureName="Ogohlantirishlar" userId={user?.id} userEmail={user?.email}>
     <>
       <PageHeader
         title="Ogohlantirishlar"
@@ -165,5 +167,7 @@ export default function Warnings() {
         </Modal>
       )}
     </>
+  );
+    </PremiumGate>
   );
 }

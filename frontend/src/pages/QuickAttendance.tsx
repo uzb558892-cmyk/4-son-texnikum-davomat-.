@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { attendanceService, groupsService, studentsService } from '../services';
 import { getRecurringDutiesForDate, todayTashkent } from '../services/dutyService';
 import { useAuth } from '../context/AuthContext';
+import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import PageHeader from '../components/PageHeader';
@@ -136,6 +137,7 @@ export default function QuickAttendance() {
   }
 
   return (
+    <PremiumGate featureName="Tezkor davomat" userId={user?.id} userEmail={user?.email}>
     <>
       <PageHeader
         title="Davomat belgilash"
@@ -281,5 +283,7 @@ export default function QuickAttendance() {
       </ul>
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </>
+  );
+    </PremiumGate>
   );
 }
