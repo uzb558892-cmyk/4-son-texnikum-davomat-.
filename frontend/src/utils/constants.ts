@@ -27,5 +27,6 @@ export const ROLE_LABEL = {
   group_leader: 'Guruh rahbari',
   manaviyatchi: "Ma'naviyatchi",
   direktor: "Direktor",
-  navbatchi: 'Navbatchi'
+  navbatchi: 'Navbatchi',
+  davomatchi: 'Davomotchi'
 } as const;

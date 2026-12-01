@@ -402,7 +402,6 @@ export default function Reports() {
       {report.error && <ErrorBox message={report.error} onRetry={report.reload} />}
       <DataTable columns={cols} rows={rows} rowKey={(r) => r.key} loading={report.loading} pageSize={15} />
     </>
-  );
     </PremiumGate>
   );
 }

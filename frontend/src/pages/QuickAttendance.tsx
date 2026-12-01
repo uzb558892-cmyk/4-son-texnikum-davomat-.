@@ -51,7 +51,7 @@ export default function QuickAttendance() {
   const dutyReady = true;
   const meOnDutyToday =
     !!user && getRecurringDutiesForDate(today).some((r) => r.duty_user_id === user.id);
-  const allowed = isAdmin || (canCheckDuty && meOnDutyToday);
+  const allowed = isAdmin || role === 'davomatchi' || (canCheckDuty && meOnDutyToday);
 
   const currentLock = groupId ? (locks.data ?? {})[groupId] : undefined;
   const lockedByOther = !isAdmin && !!currentLock && !!user && currentLock.markedBy !== user.id;
@@ -155,7 +155,7 @@ export default function QuickAttendance() {
           <Input
             type="date"
             value={date}
-            disabled={!isAdmin}
+            disabled={!isAdmin && role !== 'davomatchi'}
             onChange={(e) => e.target.value && setDate(e.target.value)}
           />
         </Field>
@@ -283,7 +283,6 @@ export default function QuickAttendance() {
       </ul>
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </>
-  );
     </PremiumGate>
   );
 }

@@ -51,7 +51,7 @@ export default function Attendance() {
   const lockedByOther = !isAdmin && !!currentLock && !!user && currentLock.markedBy !== user.id;
 
   const meOnDuty = !!user && getRecurringDutiesForDate(todayTashkent()).some((r) => r.duty_user_id === user.id);
-  const baseCanEdit = isAdmin || role === 'group_leader' || (isDuty && meOnDuty);
+  const baseCanEdit = isAdmin || role === 'davomatchi' || role === 'group_leader' || (isDuty && meOnDuty);
   const canEdit = baseCanEdit && !lockedByOther && !isReadOnly;
 
   const students = useAsync(() => (groupId ? studentsService.list(groupId, false, activeOrganizationId) : Promise.resolve([])), [groupId]);
@@ -173,7 +173,6 @@ export default function Attendance() {
       </ul>
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </>
-  );
     </PremiumGate>
   );
 }

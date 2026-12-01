@@ -17,10 +17,10 @@ const NAV: NavItem[] = [
   { to: '/admin', label: 'Bosh sahifa', icon: 'home', roles: ['admin', 'manaviyatchi', 'direktor'] },
   { to: '/guruh-rahbari', label: 'Bosh sahifa', icon: 'home', roles: ['group_leader'] },
   { to: '/navbatchi', label: 'Bosh sahifa', icon: 'home', roles: ['navbatchi'] },
-  { to: '/davomat-belgilash', label: 'Davomat belgilash', short: 'Belgilash', icon: 'check', roles: ['admin', 'navbatchi', 'group_leader'] },
+  { to: '/davomat-belgilash', label: 'Davomat belgilash', short: 'Belgilash', icon: 'check', roles: ['admin', 'navbatchi', 'group_leader', 'davomatchi'] },
   { to: '/guruhlar', label: 'Guruhlar', icon: 'groups', roles: ALL },
   { to: '/oquvchilar', label: "O'quvchilar", icon: 'student', roles: ALL },
-  { to: '/davomat', label: 'Davomat', icon: 'check', roles: ALL },
+  { to: '/davomat', label: 'Davomat', icon: 'check', roles: [...ALL, 'davomatchi'] },
   { to: '/ogohlantirishlar', label: 'Ogohlantirishlar', short: 'Xatlar', icon: 'alert', roles: ALL },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'report', roles: ALL },
   { to: '/navbatchilar', label: 'Navbatchilar jadvali', icon: 'users', roles: ['admin', 'manaviyatchi', 'direktor'] },
@@ -50,7 +50,7 @@ export default function AppLayout() {
 
   const items = NAV.filter((n) => {
     if (!n.roles.includes(user.role)) return false;
-    if (n.to === '/davomat-belgilash' && user?.role !== 'admin') return meOnDutyToday;
+    if (n.to === '/davomat-belgilash' && user?.role !== 'admin' && user?.role !== 'davomatchi') return meOnDutyToday;
     return true;
   });
   const bottomItems = items.filter((n) => BOTTOM.includes(n.to));

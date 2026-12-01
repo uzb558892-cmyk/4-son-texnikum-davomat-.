@@ -184,7 +184,6 @@ export default function Groups() {
 
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </>
-  );
     </PremiumGate>
   );
 }

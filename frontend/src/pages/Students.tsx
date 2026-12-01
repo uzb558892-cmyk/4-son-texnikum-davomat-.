@@ -286,7 +286,6 @@ export default function Students() {
 
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </>
-  );
     </PremiumGate>
   );
 }

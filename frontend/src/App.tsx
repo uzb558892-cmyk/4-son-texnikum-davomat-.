@@ -29,7 +29,8 @@ const HOME: Record<Role, string> = {
   manaviyatchi: '/admin',
   direktor: '/admin',
   group_leader: '/guruh-rahbari',
-  navbatchi: '/navbatchi'
+  navbatchi: '/navbatchi',
+  davomatchi: '/davomat-belgilash'
 };
 
 function Home() {
@@ -58,7 +59,7 @@ export default function App() {
               <Route path="/ogohlantirishlar" element={<Warnings />} />
               <Route path="/hisobotlar" element={<Reports />} />
               <Route path="/sozlamalar" element={<Settings />} />
-              <Route element={<ProtectedRoute roles={['admin', 'navbatchi']} />}>
+              <Route element={<ProtectedRoute roles={['admin', 'navbatchi', 'davomatchi']} />}>
                 <Route path="/davomat-belgilash" element={<QuickAttendance />} />
               </Route>
               <Route element={<ProtectedRoute roles={['admin', 'manaviyatchi', 'direktor']} />}>
