@@ -194,7 +194,7 @@ export default function AppLayout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.05)] lg:hidden"
         aria-label="Asosiy navigatsiya"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${bottomItems.length + 1}, minmax(0, 1fr))` }}>
           {bottomItems.map((n) => (
             <li key={n.to}>
               <NavLink
