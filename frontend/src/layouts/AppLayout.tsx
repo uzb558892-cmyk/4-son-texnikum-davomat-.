@@ -109,7 +109,6 @@ export default function AppLayout() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-semibold text-white">{user.full_name}</div>
-            <div className="truncate text-[11px] text-indigo-200/80">{ROLE_LABEL[user.role]}</div>
           </div>
         </div>
         <button
@@ -165,7 +164,6 @@ export default function AppLayout() {
               )}
               <div className="text-right">
                 <div className="text-sm font-semibold leading-tight text-slate-900">{user.full_name}</div>
-                <div className="text-xs font-medium text-slate-500">{ROLE_LABEL[user.role]}</div>
               </div>
               <div className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700 ring-1 ring-indigo-200">
                 {initials}
