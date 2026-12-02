@@ -11,11 +11,19 @@ interface PaymentRequest {
   created_at: string;
 }
 
+interface PersonInfo {
+  full_name: string | null;
+  role: string | null;
+  phone: string | null;
+  job_title: string | null;
+}
+
 export const AdminPayments: React.FC = () => {
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [people, setPeople] = useState<Record<string, PersonInfo>>({});
 
   const loadRequests = async () => {
     if (!supabase) {
@@ -32,6 +40,23 @@ export const AdminPayments: React.FC = () => {
 
     if (!error && data) {
       setRequests(data as PaymentRequest[]);
+      const ids = Array.from(new Set((data as PaymentRequest[]).map((r) => r.user_id)));
+      if (ids.length > 0) {
+        const { data: profs } = await supabase
+          .from('profiles')
+          .select('id, full_name, role, phone, job_title')
+          .in('id', ids);
+        const map: Record<string, PersonInfo> = {};
+        for (const pr of (profs ?? []) as Array<Record<string, any>>) {
+          map[String(pr.id)] = {
+            full_name: pr.full_name ?? null,
+            role: pr.role ?? null,
+            phone: pr.phone ?? null,
+            job_title: pr.job_title ?? null
+          };
+        }
+        setPeople(map);
+      }
     }
     setLoading(false);
   };
@@ -118,7 +143,9 @@ export const AdminPayments: React.FC = () => {
                   Chek / izoh: {req.receipt_url || 'Ko‘rsatilmagan'}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
-                  Foydalanuvchi ID: {req.user_id}
+                  {people[req.user_id]?.full_name || 'Ism topilmadi'} · {people[req.user_id]?.role || '—'}
+                  {people[req.user_id]?.phone ? ' · ' + people[req.user_id]?.phone : ''}
+                  {' · '}{new Date(req.created_at).toLocaleString('uz-UZ')}
                 </div>
               </div>
 
