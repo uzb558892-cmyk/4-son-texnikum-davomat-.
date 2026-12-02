@@ -8,6 +8,7 @@ const toUiStatus = (s: string): AttendanceRecord['status'] =>
 export interface GroupLockInfo {
   markedBy: string;
   markedByName: string;
+  markedByRole: string | null;
 }
 
 const LOCK_TTL_MS = 20_000;
@@ -42,7 +43,7 @@ export const attendanceService = {
       return hit.data;
     }
     let q = db().from('attendance')
-      .select('group_id, marked_by, profiles:marked_by(full_name), groups!inner(organization_id)')
+      .select('group_id, marked_by, profiles:marked_by(full_name, role), groups!inner(organization_id)')
       .eq('lesson_date', date)
       .not('marked_by', 'is', null);
     if (organizationId) q = q.eq('groups.organization_id', organizationId);
@@ -54,7 +55,8 @@ export const attendanceService = {
       const prof = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
       map[r.group_id] = {
         markedBy: r.marked_by,
-        markedByName: prof?.full_name ?? 'Boshqa navbatchi'
+        markedByName: prof?.full_name ?? 'Boshqa navbatchi',
+        markedByRole: prof?.role ?? null
       };
     }
     lockCache.set(cacheKey, { at: Date.now(), data: map });
