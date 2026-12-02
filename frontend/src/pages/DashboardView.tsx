@@ -224,7 +224,7 @@ export default function DashboardView({
     : [];
 
   const byGroupMap = new Map<string, Record<string, any>>();
-  for (const item of rawByGroup) {
+  for (const item of [...rawByGroup, ...(Array.isArray(d?.groupsToday) ? d.groupsToday : [])]) {
     const key = String(item.group_id ?? item.id ?? '');
     if (key) byGroupMap.set(key, item);
   }
@@ -238,7 +238,7 @@ export default function DashboardView({
       .map((g) => {
         const rpcItem = byGroupMap.get(g.id) ?? {};
         const liveItem = live.byGroup[g.id];
-        const studentsCount = Math.max(0, Number(rpcItem.students_count ?? groupStudentsById.get(g.id) ?? 0));
+        const studentsCount = Math.max(0, Number(rpcItem.students_count ?? rpcItem.total ?? groupStudentsById.get(g.id) ?? 0));
 
         let present = liveItem ? liveItem.present : Number(rpcItem.present ?? 0);
         let excused = liveItem ? liveItem.excused : Number(rpcItem.excused ?? 0);
