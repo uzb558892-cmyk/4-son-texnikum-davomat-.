@@ -42,7 +42,7 @@ const Ctx = createContext<AuthValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const initialCached = useMemo(() => readCachedProfile(), []);
   const [user, setUser] = useState<Profile | null>(initialCached);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCached);
 
   useEffect(() => {
     let alive = true;

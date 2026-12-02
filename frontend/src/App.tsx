@@ -24,6 +24,23 @@ const DutySchedule = lazy(() => import('./pages/DutySchedule'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfUse = lazy(() => import('./pages/TermsOfUse'));
 
+function warmPages() {
+  void import('./pages/AdminDashboard');
+  void import('./pages/LeaderDashboard');
+  void import('./pages/Groups');
+  void import('./pages/Students');
+  void import('./pages/Attendance');
+  void import('./pages/QuickAttendance');
+  void import('./pages/Warnings');
+  void import('./pages/Reports');
+  void import('./pages/Users');
+  void import('./pages/DutySchedule');
+  void import('./pages/Settings');
+}
+const idleCb = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+if (idleCb) idleCb(warmPages, { timeout: 5000 });
+else setTimeout(warmPages, 3000);
+
 const HOME: Record<Role, string> = {
   admin: '/admin',
   manaviyatchi: '/admin',
