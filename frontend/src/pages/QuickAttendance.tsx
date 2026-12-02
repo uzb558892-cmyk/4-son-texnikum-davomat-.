@@ -164,7 +164,8 @@ export default function QuickAttendance() {
           <Select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
             {(groups.data ?? []).map((g) => {
               const lk = (locks.data ?? {})[g.id];
-              const suffix = lk
+              const hideLock = lk?.markedByRole === 'admin' || lk?.markedByRole === 'davomatchi';
+              const suffix = lk && !hideLock
                 ? lk.markedBy === user?.id
                   ? ' (Siz olgansiz)'
                   : ` (Olingan — ${lk.markedByName})`
