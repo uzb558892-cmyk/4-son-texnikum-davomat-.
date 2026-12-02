@@ -68,7 +68,7 @@ function parseKind(row: Record<string, any>): AttendanceKind | null {
   return null;
 }
 
-const DUAL_GROUPS = new Set([40, 41, 45, 48, 49, 54, 57, 58, 59, 61, 62]);
+const DUAL_GROUPS = new Set([40, 41, 43, 44, 45, 47, 48, 49, 50, 54, 58, 59, 61, 62, 63, 64, 65, 66]);
 
 function isDualGroup(groupName: string): boolean {
   const match = String(groupName ?? "").match(/\d+/);
