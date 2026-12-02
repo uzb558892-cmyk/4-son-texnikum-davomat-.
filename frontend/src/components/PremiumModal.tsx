@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../services/supabase';
+import { paymentCode } from '../utils/paymentCode';
 
 interface PremiumModalProps {
   isOpen: boolean;
@@ -52,6 +53,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
   if (!isOpen) return null;
 
   const amount = selectedPlan === 'monthly' ? 8000 : 50000;
+  const code = paymentCode(userId);
   const durationLabel = selectedPlan === 'monthly' ? '30 kun' : '365 kun (1 yil)';
 
   const handleCopy = () => {
@@ -81,7 +83,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
           user_id: userId,
           plan: selectedPlan,
           amount,
-          receipt_url: combinedNote,
+          receipt_url: `[${code}] ${combinedNote}`,
           status: 'pending',
         },
       ])
@@ -177,6 +179,20 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
           </div>
           <div className="text-xs text-gray-600 mt-2">
             To‘lov summasi: <strong>{amount.toLocaleString('uz-UZ')} so‘m</strong>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 mb-4">
+          <div className="text-xs text-amber-900 mb-1">To‘lov izohiga shu kodni yozing:</div>
+          <div className="flex items-center justify-between">
+            <span className="font-mono font-bold text-base text-amber-900">{code}</span>
+            <button
+              type="button"
+              onClick={() => navigator.clipboard?.writeText(code)}
+              className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-medium text-white hover:bg-amber-700"
+            >
+              Nusxa olish
+            </button>
           </div>
         </div>
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../services/supabase';
+import { paymentCode } from '../utils/paymentCode';
 
 interface PaymentRequest {
   id: string;
@@ -143,7 +144,7 @@ export const AdminPayments: React.FC = () => {
                   Chek / izoh: {req.receipt_url || 'Ko‘rsatilmagan'}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
-                  {people[req.user_id]?.full_name || 'Ism topilmadi'} · {people[req.user_id]?.role || '—'}
+                  Kod: {paymentCode(req.user_id)} · {people[req.user_id]?.full_name || 'Ism topilmadi'} · {people[req.user_id]?.role || '—'}
                   {people[req.user_id]?.phone ? ' · ' + people[req.user_id]?.phone : ''}
                   {' · '}{new Date(req.created_at).toLocaleString('uz-UZ')}
                 </div>
