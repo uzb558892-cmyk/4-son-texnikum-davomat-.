@@ -33,7 +33,7 @@ export default function Warnings() {
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState<StudentWarning | null>(null);
   const [letter, setLetter] = useState<StudentWarning | null>(null);
-  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId], { cacheKey: 'groups:' + activeOrganizationId });
   const warnings = useAsync(() => warningsService.list(groupId || undefined, activeOrganizationId), [groupId, activeOrganizationId]);
 
   const rows = useMemo(

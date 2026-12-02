@@ -52,7 +52,7 @@ export default function Reports() {
   const [slotMatrix, setSlotMatrix] = useState<Record<string, Record<string, DayMark>>>({});
   const [dailyParas, setDailyParas] = useState<number[]>([1, 2, 3]);
 
-  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId], { cacheKey: 'groups:' + activeOrganizationId });
   const report = useAsync(
     () => reportsService.get({ period, date, groupBy, groupId: groupId || undefined }, activeOrganizationId),
     [period, date, groupBy, groupId]

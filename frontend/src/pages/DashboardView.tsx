@@ -110,7 +110,7 @@ export default function DashboardView({
 
   const today = todayISO();
   const stats = useAsync(() => dashboardService.stats(today, effectiveGroupId || undefined, false, activeOrganizationId), [today, effectiveGroupId, activeOrganizationId]);
-  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId], { cacheKey: 'groups:' + activeOrganizationId });
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [live, setLive] = useState<LiveCounts>({
     byGroup: {},

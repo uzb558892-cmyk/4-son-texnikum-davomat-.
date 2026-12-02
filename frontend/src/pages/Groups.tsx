@@ -17,7 +17,7 @@ export default function Groups() {
   const { user, isReadOnly } = useAuth();
   const { activeOrganizationId } = useOrganization();
   const isAdmin = user?.role === 'admin';
-  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId], { cacheKey: 'groups:' + activeOrganizationId });
   const users = useAsync(() => (isAdmin ? usersService.list() : Promise.resolve([])), [isAdmin]);
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState<Partial<Group> | null>(null);

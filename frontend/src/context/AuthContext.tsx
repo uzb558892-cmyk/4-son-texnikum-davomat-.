@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Profile } from '../types';
 import { authService } from '../services';
+import { clearAsyncCache } from '../hooks/useAsync';
 
 const PROFILE_CACHE_KEY = 'cached_user_profile_v2';
 const READONLY_EMAILS = ['2-administrator@gmail.com'].map((v) => v.trim().toLowerCase());
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(async (profile) => {
         if (!alive) return;
         if (profile && !profile.is_active) {
+          clearAsyncCache();
           await authService.signOut();
           writeCachedProfile(null);
           if (alive) setUser(null);
@@ -73,11 +75,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     const profile = await authService.signIn(email, password);
+    clearAsyncCache();
     writeCachedProfile(profile);
     setUser(profile);
   }, []);
 
   const signOut = useCallback(async () => {
+    clearAsyncCache();
     writeCachedProfile(null);
     await authService.signOut();
     setUser(null);

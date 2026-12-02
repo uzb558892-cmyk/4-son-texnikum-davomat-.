@@ -29,8 +29,8 @@ export default function Students() {
   const [groupId, setGroupId] = useState(seeAll ? '' : user?.group_id ?? '');
   const [q, setQ] = useState('');
   const dq = useDebounce(q);
-  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
-  const students = useAsync(() => studentsService.list(groupId || undefined, false, activeOrganizationId), [groupId, activeOrganizationId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId], { cacheKey: 'groups:' + activeOrganizationId });
+  const students = useAsync(() => studentsService.list(groupId || undefined, false, activeOrganizationId), [groupId, activeOrganizationId], { cacheKey: 'students:' + activeOrganizationId + ':' + (groupId || 'all') });
   const [edit, setEdit] = useState<Partial<Student> | null>(null);
   const [showCodes, setShowCodes] = useState(false);
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);

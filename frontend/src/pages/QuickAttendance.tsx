@@ -35,7 +35,7 @@ export default function QuickAttendance() {
     setTimeout(() => setToast(null), 2500);
   };
 
-  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId]);
+  const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId], { cacheKey: 'groups:' + activeOrganizationId });
   const locks = useAsync(() => attendanceService.getGroupLocks(date, false, activeOrganizationId), [date, activeOrganizationId]);
 
   useEffect(() => {
