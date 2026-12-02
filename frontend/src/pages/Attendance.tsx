@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { attendanceService, groupsService, studentsService } from '../services';
-import { getRecurringDutiesForDate, todayTashkent } from '../services/dutyService';
+import { dutyService, todayTashkent } from '../services/dutyService';
 import { useAuth } from '../context/AuthContext';
 import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
@@ -50,7 +50,8 @@ export default function Attendance() {
   const currentLock = groupId ? (locks.data ?? {})[groupId] : undefined;
   const lockedByOther = !isAdmin && !!currentLock && !!user && currentLock.markedBy !== user.id;
 
-  const meOnDuty = !!user && getRecurringDutiesForDate(todayTashkent()).some((r) => r.duty_user_id === user.id);
+  const dutyToday = useAsync(() => (user ? dutyService.isOnDutyToday(user.id) : Promise.resolve(false)), [user?.id]);
+  const meOnDuty = dutyToday.data === true;
   const baseCanEdit = isAdmin || role === 'group_leader' || (isDuty && meOnDuty);
   const canEdit = baseCanEdit && !lockedByOther;
 

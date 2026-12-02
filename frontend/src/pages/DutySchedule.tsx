@@ -31,7 +31,7 @@ export default function DutySchedule() {
   const [month, setMonth] = useState(today.slice(0, 7));
   const duty = useAsync(() => dutyService.list(month, activeOrganizationId), [month, activeOrganizationId]);
   const users = useAsync(() => (isAdmin ? usersService.list() : Promise.resolve([])), [isAdmin]);
-  const [add, setAdd] = useState<{ userId: string; date: string } | null>(null);
+  const [add, setAdd] = useState<{ userId: string; date: string; weekly: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
 
@@ -41,7 +41,7 @@ export default function DutySchedule() {
   };
 
   const userList = (users.data ?? []) as UserRow[];
-  const staff = useMemo(() => userList.filter((u) => u.role === 'navbatchi' && u.is_active), [userList]);
+  const staff = useMemo(() => userList.filter((u) => { const o = (u as { organization_id?: string | null }).organization_id; return u.role === 'navbatchi' && u.is_active && (!activeOrganizationId || !o || o === activeOrganizationId); }), [userList, activeOrganizationId]);
   const names = useMemo(() => new Map(userList.map((u) => [u.id, u.full_name] as const)), [userList]);
 
   const rows: DutyRow[] = useMemo(
@@ -62,7 +62,7 @@ export default function DutySchedule() {
     if (!add?.userId || !add.date || !user) return;
     setSaving(true);
     try {
-      await dutyService.add(add.userId, add.date, user.id);
+      await dutyService.add(add.userId, add.date, user.id, activeOrganizationId, add.weekly);
       const m = add.date.slice(0, 7);
       setAdd(null);
       if (m !== month) setMonth(m);
@@ -76,9 +76,9 @@ export default function DutySchedule() {
   }
 
   async function remove(r: DutyRow) {
-    if (!confirm(`${r.name ?? 'Navbatchi'} — ${fmtDate(r.duty_date)} yozuvini o'chirishni tasdiqlaysizmi?`)) return;
+    if (!confirm((r.source === 'weekly' ? 'HAFTALIK yozuv: barcha haftalardan olib tashlanadi. ' : '') + `${r.name ?? 'Navbatchi'} — ${fmtDate(r.duty_date)} yozuvini o'chirishni tasdiqlaysizmi?`)) return;
     try {
-      await dutyService.remove(r.id);
+      await dutyService.remove(r);
       duty.reload();
       notify("O'chirildi");
     } catch (e) {
@@ -148,7 +148,7 @@ export default function DutySchedule() {
         actions={
           <>
             <Input type="month" value={month} onChange={(e) => setMonth(e.target.value || today.slice(0, 7))} />
-            {isAdmin && <Button onClick={() => setAdd({ userId: '', date: today })}>+ Navbatchi qo&apos;shish</Button>}
+            {isAdmin && <Button onClick={() => setAdd({ userId: '', date: today, weekly: false })}>+ Navbatchi qo&apos;shish</Button>}
           </>
         }
       />
@@ -199,6 +199,7 @@ export default function DutySchedule() {
             <Field label="Sana">
               <Input type="date" value={add.date} onChange={(e) => setAdd({ ...add, date: e.target.value })} />
             </Field>
+            <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={add.weekly} onChange={(e) => setAdd({ ...add, weekly: e.target.checked })} /> Har hafta shu kuni takrorlansin</label>
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="secondary" onClick={() => setAdd(null)}>
                 Bekor qilish
