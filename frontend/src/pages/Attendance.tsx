@@ -48,7 +48,7 @@ export default function Attendance() {
   }, [groups.data, locks.data, groupId, user?.id]);
 
   const currentLock = groupId ? (locks.data ?? {})[groupId] : undefined;
-  const lockedByOther = !isAdmin && !!currentLock && !!user && currentLock.markedBy !== user.id;
+  const lockedByOther = !isAdmin && role !== 'davomatchi' && !!currentLock && !!user && currentLock.markedBy !== user.id;
 
   const dutyToday = useAsync(() => (user ? dutyService.isOnDutyToday(user.id) : Promise.resolve(false)), [user?.id]);
   const meOnDuty = dutyToday.data === true;
