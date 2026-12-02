@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { attendanceService, groupsService, studentsService } from '../services';
-import { getRecurringDutiesForDate, todayTashkent } from '../services/dutyService';
+import { dutyService, todayTashkent } from '../services/dutyService';
 import { useAuth } from '../context/AuthContext';
 import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
@@ -48,9 +48,10 @@ export default function QuickAttendance() {
     }
   }, [groups.data, locks.data, groupId, user?.id]);
 
+  const dutyToday = useAsync(() => (user ? dutyService.isOnDutyToday(user.id) : Promise.resolve(false)), [user?.id]);
   const dutyReady = true;
   const meOnDutyToday =
-    !!user && getRecurringDutiesForDate(today).some((r) => r.duty_user_id === user.id);
+    !!user && dutyToday.data === true;
   const allowed = isAdmin || role === 'davomatchi' || (canCheckDuty && meOnDutyToday);
 
   const currentLock = groupId ? (locks.data ?? {})[groupId] : undefined;
