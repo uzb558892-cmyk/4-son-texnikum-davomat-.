@@ -297,6 +297,8 @@ export default function DashboardView({
 
   const markedToday = displayTotals.present + displayTotals.excused + displayTotals.unexcused + displayTotals.skipped;
   const todayRate = markedToday > 0 ? Math.round((displayTotals.present / markedToday) * 100) : 0;
+  const allStudentsCount = totalStudents > 0 ? totalStudents : Number(d?.students ?? 0);
+  const orgRate = allStudentsCount > 0 ? Math.min(100, Math.round((displayTotals.present / allStudentsCount) * 100)) : 0;
 
   const cols: Column<GroupSummaryRow>[] = [
     {
@@ -432,6 +434,13 @@ export default function DashboardView({
               sub="belgilanganlar ichida"
               icon={<Icon name="check" />}
               tone="blue"
+            />
+            <StatCard
+              label="Texnikum bo'yicha"
+              value={`${orgRate}%`}
+              sub="barcha o'quvchilardan kelganlar"
+              icon={<Icon name="groups" />}
+              tone="green"
             />
             <StatCard
               label="Sababli kelmadi"
