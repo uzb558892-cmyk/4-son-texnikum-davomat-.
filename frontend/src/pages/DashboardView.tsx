@@ -295,6 +295,9 @@ export default function DashboardView({
     warnings: Number(d?.warnings ?? 0)
   };
 
+  const markedToday = displayTotals.present + displayTotals.excused + displayTotals.unexcused + displayTotals.skipped;
+  const todayRate = markedToday > 0 ? Math.round((displayTotals.present / markedToday) * 100) : 0;
+
   const cols: Column<GroupSummaryRow>[] = [
     {
       key: 'g',
@@ -422,6 +425,13 @@ export default function DashboardView({
               sub="belgilangan o'quvchilar"
               icon={<Icon name="check" />}
               tone="green"
+            />
+            <StatCard
+              label="Bugungi qatnashish"
+              value={`${todayRate}%`}
+              sub="belgilanganlar ichida"
+              icon={<Icon name="check" />}
+              tone="blue"
             />
             <StatCard
               label="Sababli kelmadi"
