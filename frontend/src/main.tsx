@@ -18,3 +18,4 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>
 );
 import './theme-arctic.css';
+import './theme-rgb.css';

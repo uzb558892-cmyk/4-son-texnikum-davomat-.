@@ -1,0 +1,47 @@
+@keyframes aiRgbTop {
+  0%   { border-bottom-color: #ff2d55; box-shadow: 0 2px 14px rgba(255, 45, 85, 0.55); }
+  25%  { border-bottom-color: #ffd60a; box-shadow: 0 2px 14px rgba(255, 214, 10, 0.55); }
+  50%  { border-bottom-color: #30d158; box-shadow: 0 2px 14px rgba(48, 209, 88, 0.55); }
+  75%  { border-bottom-color: #0a84ff; box-shadow: 0 2px 14px rgba(10, 132, 255, 0.55); }
+  100% { border-bottom-color: #ff2d55; box-shadow: 0 2px 14px rgba(255, 45, 85, 0.55); }
+}
+
+@keyframes aiRgbBottom {
+  0%   { border-top-color: #ff2d55; box-shadow: 0 -2px 14px rgba(255, 45, 85, 0.55); }
+  25%  { border-top-color: #ffd60a; box-shadow: 0 -2px 14px rgba(255, 214, 10, 0.55); }
+  50%  { border-top-color: #30d158; box-shadow: 0 -2px 14px rgba(48, 209, 88, 0.55); }
+  75%  { border-top-color: #0a84ff; box-shadow: 0 -2px 14px rgba(10, 132, 255, 0.55); }
+  100% { border-top-color: #ff2d55; box-shadow: 0 -2px 14px rgba(255, 45, 85, 0.55); }
+}
+
+@keyframes aiRgbFocus {
+  0%   { border-color: #ff2d55; box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.30); }
+  25%  { border-color: #ffd60a; box-shadow: 0 0 0 3px rgba(255, 214, 10, 0.30); }
+  50%  { border-color: #30d158; box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.30); }
+  75%  { border-color: #0a84ff; box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.30); }
+  100% { border-color: #ff2d55; box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.30); }
+}
+
+/* Yuqori panel: pastki RGB chiziq */
+header {
+  border-bottom: 3px solid #ff2d55;
+  animation: aiRgbTop 10s linear infinite;
+}
+
+/* Pastki menyu: ustki RGB chiziq */
+nav {
+  border-top: 3px solid #ff2d55;
+  animation: aiRgbBottom 10s linear infinite;
+}
+
+/* Yozish maydoni bosilganda RGB nur */
+input:focus, select:focus, textarea:focus {
+  animation: aiRgbFocus 6s linear infinite;
+}
+
+/* Telefonda "harakatni kamaytirish" yoqilgan bo'lsa, o'chadi */
+@media (prefers-reduced-motion: reduce) {
+  header, nav, input:focus, select:focus, textarea:focus {
+    animation: none;
+  }
+}
