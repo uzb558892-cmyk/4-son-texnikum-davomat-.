@@ -1,0 +1,73 @@
+:root {
+  --ai-900: #0B2A3D;
+  --ai-700: #104E6F;
+  --ai-500: #1E7EA0;
+  --ai-300: #4DB6D6;
+  --ai-200: #A9E4F7;
+  --ai-50:  #E6F8FF;
+}
+
+body {
+  background: var(--ai-50);
+  color: var(--ai-900);
+}
+
+a { color: var(--ai-500); }
+a:hover { color: var(--ai-700); }
+
+/* Yuqori panel */
+header {
+  background: linear-gradient(135deg, var(--ai-900), var(--ai-700));
+  color: #fff;
+  box-shadow: 0 2px 12px rgba(11, 42, 61, 0.25);
+}
+
+/* Pastki menyu (mobil) */
+nav {
+  background: var(--ai-900);
+  color: var(--ai-200);
+  border-top: 1px solid var(--ai-500);
+}
+
+/* Kartalar */
+[class*="card"] {
+  background: #fff;
+  border: 1px solid var(--ai-200);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(16, 78, 111, 0.10);
+}
+
+/* Jadvallar */
+table { border-collapse: collapse; }
+thead th {
+  background: var(--ai-900);
+  color: var(--ai-50);
+}
+tbody tr:nth-child(even) { background: rgba(169, 228, 247, 0.25); }
+td, th { border-color: var(--ai-200); }
+
+/* Tugmalar: faqat shakli va bosilish effekti (rangi o'zgarmaydi) */
+button {
+  border-radius: 12px;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+button:not([disabled]):hover { filter: brightness(1.08); }
+button:not([disabled]):active { transform: scale(0.98); }
+
+/* Kiritish maydonlari */
+input, select, textarea {
+  border: 1px solid var(--ai-200);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ai-900);
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--ai-300);
+  box-shadow: 0 0 0 3px rgba(77, 182, 214, 0.35);
+}
+
+/* Aylantirish chizig'i */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--ai-300); border-radius: 8px; }
+::-webkit-scrollbar-track { background: var(--ai-50); }
