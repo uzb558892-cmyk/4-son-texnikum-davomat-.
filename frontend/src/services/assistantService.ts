@@ -5,10 +5,11 @@ import { dutyService, todayTashkent } from './dutyService';
 import { invalidateDashboardCache } from './dashboardService';
 import { invalidateLocksCache } from './attendanceService';
 import { answerQuestion } from './assistantQueries';
+import { buildMore, type Step } from './assistantMore';
 import type { Table } from '../utils/readTable';
 
 export interface AiAction { name: string; args: Record<string, any> }
-export interface PlanStep { title: string; details: string[]; error?: string; info?: boolean; run?: () => Promise<void> }
+export type PlanStep = Step;
 interface GroupRef { id: string | null; name: string; course: number | null }
 
 const norm = (s: string) => String(s ?? '').toLowerCase().replace(/[‘’ʻʼ`']/g, "'").replace(/\s+/g, ' ').trim();
@@ -212,6 +213,8 @@ export async function buildPlan(actions: AiAction[], orgId: string, table: Table
         }
       };
     }
+    const more = await buildMore(name, args, { orgId, find, pick, norm, checkDate });
+    if (more) return more;
     throw new Error(`Noma'lum amal: ${name}`);
   };
 
@@ -226,13 +229,15 @@ export async function buildPlan(actions: AiAction[], orgId: string, table: Table
   return steps;
 }
 
-export async function runPlan(steps: PlanStep[], command: string, actions: AiAction[], orgId: string): Promise<void> {
+export async function runPlan(
+  steps: PlanStep[], command: string, actions: AiAction[], orgId: string, secrets: string[] = []
+): Promise<void> {
   // Tarixga yozilmasa, amal ham bajarilmaydi
   const { error } = await db().from('ai_actions_log').insert({ organization_id: orgId, command, actions });
   if (error) throw error;
   let done = 0;
   try {
-    for (const s of steps) { await s.run!(); done++; }
+    for (const s of steps) { await s.run!(secrets[done]); done++; }
   } catch (e: any) {
     throw new Error(`${done}/${steps.length} ta amal bajarildi, keyin xato: ${e?.message ?? e}`);
   } finally {

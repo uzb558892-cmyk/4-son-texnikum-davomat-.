@@ -4,6 +4,8 @@ import { dashboardService } from './dashboardService';
 import { reportsService, invalidateReportsCache } from './reportsService';
 import { warningsService } from './warningsService';
 import { dutyService } from './dutyService';
+import { studentsService } from './studentsService';
+import { announcementsService } from './announcementsService';
 
 export interface Answer { title: string; details: string[] }
 interface Group { id: string | null; name: string; course: number | null }
@@ -84,6 +86,24 @@ export async function answerQuestion(
     case 'duty': {
       const rows = (await dutyService.list(date.slice(0, 7), orgId)).filter((r) => r.duty_date === date);
       return { title: `${date} navbatchilari: ${rows.length} ta`, details: rows.map((r) => r.name ?? "Noma'lum") };
+    }
+    case 'parent_codes': {
+      if (!groupId) throw new Error('Qaysi guruhning ota-ona kodlari kerakligini ayting');
+      const rows = await studentsService.parentCodes(groupId);
+      return { title: `Ota-ona kodlari${where}: ${rows.length} ta`, details: rows.map((r) => `${r.full_name}: ${r.parent_code}`) };
+    }
+    case 'users': {
+      const { data, error } = await db().from('profiles').select('full_name, role, is_active')
+        .eq('organization_id', orgId).order('role').order('full_name');
+      if (error) throw error;
+      return {
+        title: `Foydalanuvchilar: ${data?.length ?? 0} ta`,
+        details: (data ?? []).map((u: any) => `${u.full_name} (${u.role})${u.is_active ? '' : ', bloklangan'}`)
+      };
+    }
+    case 'announcements': {
+      const rows = await announcementsService.list(orgId);
+      return { title: `E'lonlar: ${rows.length} ta`, details: rows.map((a) => `${a.created_at.slice(0, 10)}: ${a.title}`) };
     }
     default:
       throw new Error('Bu savolga hali javob bera olmayman');

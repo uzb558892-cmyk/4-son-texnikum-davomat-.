@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useOrganization } from '../context/OrganizationContext';
 import PageHeader from '../components/PageHeader';
@@ -10,7 +10,8 @@ import { cx, errorMessage } from '../utils/format';
 import { isOwner } from '../utils/owner';
 
 interface Plan { steps: PlanStep[]; actions: AiAction[]; command: string; orgId: string }
-interface Message extends ChatTurn { plan?: Plan }
+// memo: AI'ga suhbat tarixi sifatida boradigan matn (bazadan topilgan ismlarsiz)
+interface Message extends ChatTurn { plan?: Plan; memo?: string }
 
 const EXAMPLES = ["Bugun qancha o'quvchi keldi?", '41-guruhni 2-kurs qil', '67 nomli 1-kurs guruh yarat', "Fayldagi o'quvchilarni 67-guruhga qo'sh"];
 
@@ -22,6 +23,8 @@ export default function Assistant() {
   const [file, setFile] = useState<{ name: string; table: Table } | null>(null);
   const [pending, setPending] = useState<Plan | null>(null);
   const [busy, setBusy] = useState(false);
+  // Parollar faqat shu yerda turadi: suhbatga, tarixga va AI'ga tushmaydi
+  const [secrets, setSecrets] = useState<Record<number, string>>({});
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, busy]);
@@ -35,10 +38,11 @@ export default function Assistant() {
   async function send() {
     const command = text.trim();
     if (!command || busy) return;
-    const history = messages.map(({ role, text: t }) => ({ role, text: t }));
+    const history = messages.map(({ role, text: t, memo }) => ({ role, text: memo ?? t }));
     add({ role: 'user', text: command });
     setText('');
     setPending(null);
+    setSecrets({});
     setBusy(true);
     try {
       const orgId = activeOrganizationId;
@@ -49,7 +53,8 @@ export default function Assistant() {
         const plan = { steps: await buildPlan(res.actions, orgId, table), actions: res.actions, command, orgId };
         const needsConfirm = plan.steps.some((s) => !s.info);
         const summary = plan.steps.map((s) => s.error ? `${s.title}: ${s.error}` : s.title).join('; ');
-        add({ role: 'ai', text: res.reply || (needsConfirm ? `Reja: ${summary}` : summary), plan });
+        const memo = needsConfirm ? `Reja ko'rsatildi: ${res.actions.map((a) => a.name).join(', ')}` : summary;
+        add({ role: 'ai', text: res.reply || (needsConfirm ? `Reja: ${summary}` : summary), memo: res.reply || memo, plan });
         setPending(needsConfirm ? plan : null);
       } else {
         add({ role: 'ai', text: res.reply || 'Tushunmadim, boshqacha yozib ko\'ring.' });
@@ -68,7 +73,9 @@ export default function Assistant() {
     setBusy(true);
     try {
       // Savol javoblari (info) bajarilmaydi, faqat o'zgartirishlar
-      await runPlan(plan.steps.filter((s) => !s.info), plan.command, plan.actions, plan.orgId);
+      const writes = plan.steps.map((s, k) => ({ s, secret: secrets[k] ?? '' })).filter((x) => !x.s.info);
+      setSecrets({});
+      await runPlan(writes.map((x) => x.s), plan.command, plan.actions, plan.orgId, writes.map((x) => x.secret));
       setFile(null);
       add({ role: 'ai', text: 'Bajarildi ✅' });
     } catch (e) {
@@ -122,6 +129,18 @@ export default function Assistant() {
                   <div key={k}>
                     <p className="font-semibold text-slate-900">{k + 1}. {s.title}</p>
                     {s.error && <p className="text-rose-700">{s.error}</p>}
+                    {s.danger && <p className="text-xs font-semibold text-rose-700">Diqqat: qaytarish qiyin bo&apos;lgan amal.</p>}
+                    {s.link && <Link to={s.link} className="font-semibold text-sky-700 underline">Sahifani ochish</Link>}
+                    {s.secret && pending === m.plan && (
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder={s.secret}
+                        value={secrets[k] ?? ''}
+                        onChange={(e) => setSecrets((v) => ({ ...v, [k]: e.target.value }))}
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                      />
+                    )}
                     {s.details.length > 0 && (
                       <ul className="mt-1 max-h-48 overflow-auto text-xs text-slate-600">
                         {s.details.map((d, j) => <li key={j}>{d}</li>)}
@@ -131,7 +150,13 @@ export default function Assistant() {
                 ))}
                 {pending === m.plan && (
                   <div className="flex gap-2 pt-1">
-                    <Button onClick={confirm} disabled={busy || isReadOnly || !m.plan.steps.every((s) => s.info || (s.run && !s.error))}>Tasdiqlash</Button>
+                    <Button
+                      variant={m.plan.steps.some((s) => s.danger) ? 'danger' : 'primary'}
+                      onClick={confirm}
+                      disabled={busy || isReadOnly || !m.plan.steps.every((s, k) => s.info || (s.run && !s.error && (!s.secret || (secrets[k]?.length ?? 0) >= 10)))}
+                    >
+                      Tasdiqlash
+                    </Button>
                     <Button variant="secondary" onClick={() => setPending(null)} disabled={busy}>Bekor qilish</Button>
                   </div>
                 )}
