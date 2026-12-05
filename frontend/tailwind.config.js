@@ -5,6 +5,7 @@ export default {
     extend: {
       fontFamily: { sans: ['Onest', 'system-ui', 'Segoe UI', 'Arial', 'sans-serif'] },
       colors: {
+        indigo: { 50: '#eef9ff', 100: '#d9f1fd', 200: '#b6e4fa', 300: '#7fd0f3', 400: '#43b6e6', 500: '#1e9bd0', 600: '#1480b0', 700: '#11678f', 800: '#11526f', 900: '#0f425a', 950: '#0B2A3D' },
         brand: {
           50: '#eef3fb', 100: '#dbe6f6', 200: '#b7cdec', 300: '#8aaedd', 400: '#5a8bc9',
           500: '#2f69b3', 600: '#1f5299', 700: '#173f7a', 800: '#122f5c', 900: '#0c2144', 950: '#081731'
