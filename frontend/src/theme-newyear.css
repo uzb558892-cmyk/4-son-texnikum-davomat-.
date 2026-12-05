@@ -1,0 +1,66 @@
+/* ===== YANGI YIL DIZAYNI (kerak bo'lmasa main.tsx dan import qatorini o'chiring) ===== */
+
+/* Yuqori panel: girlyanda lampochkalar */
+header {
+  background:
+    radial-gradient(circle at 10px 5px, #ff3b5c 0 3.5px, transparent 4.5px) 0 100% / 80px 14px repeat-x,
+    radial-gradient(circle at 30px 5px, #ffd24a 0 3.5px, transparent 4.5px) 0 100% / 80px 14px repeat-x,
+    radial-gradient(circle at 50px 5px, #34d27b 0 3.5px, transparent 4.5px) 0 100% / 80px 14px repeat-x,
+    radial-gradient(circle at 70px 5px, #4db6d6 0 3.5px, transparent 4.5px) 0 100% / 80px 14px repeat-x,
+    linear-gradient(135deg, #0B2A3D, #104E6F);
+  padding-bottom: 6px;
+}
+
+/* Yuqori paneldagi yozuvlar oq bo'lsin (o'qilishi uchun) */
+header,
+header span,
+header strong,
+header small,
+header p,
+header h1,
+header h2,
+header h3,
+header a {
+  color: #ffffff;
+}
+header select,
+header option,
+header [class*="avatar"] {
+  color: #0B2A3D;
+}
+
+/* Qor */
+body::before {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: -200px;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #4db6d6, transparent),
+    radial-gradient(3px 3px at 90px 80px, #7fd3ee, transparent),
+    radial-gradient(2px 2px at 160px 20px, #4db6d6, transparent),
+    radial-gradient(2.5px 2.5px at 230px 140px, #7fd3ee, transparent),
+    radial-gradient(2px 2px at 60px 160px, #4db6d6, transparent);
+  background-size: 260px 200px;
+  animation: aiSnowFall 16s linear infinite;
+}
+
+@keyframes aiSnowFall {
+  from { transform: translateY(0); }
+  to   { transform: translateY(200px); }
+}
+
+/* Kartalarda ozgina bayramona oltin chiziq */
+[class*="card"] {
+  border-top: 3px solid #F4B942;
+}
+
+/* Harakatni kamaytirish yoqilgan bo'lsa, qor o'chadi */
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}
