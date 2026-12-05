@@ -1,0 +1,173 @@
+/* ===== WINTER WONDERLAND: yagona dizayn tizimi ===== */
+:root {
+  --w-900: #0B2A3D;
+  --w-700: #104E6F;
+  --w-500: #1E7EA0;
+  --w-300: #4DB6D6;
+  --w-200: #A9E4F7;
+  --w-50: #E6F8FF;
+  --w-glass: rgba(255, 255, 255, 0.72);
+  --w-shadow: 0 8px 28px rgba(16, 78, 111, 0.14);
+}
+
+/* Fon: muzdek gradient + sekin harakatlanuvchi nur */
+body {
+  background: linear-gradient(160deg, #EAF8FF 0%, #D4EEFB 45%, #E8F1FF 100%) fixed;
+  color: var(--w-900);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 20% 25%, rgba(77, 182, 214, 0.28), transparent 70%),
+    radial-gradient(35% 30% at 80% 70%, rgba(150, 170, 255, 0.22), transparent 70%),
+    radial-gradient(30% 25% at 60% 15%, rgba(255, 255, 255, 0.6), transparent 70%);
+  animation: wAurora 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes wAurora {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to   { transform: translate3d(3%, 3%, 0) scale(1.08); }
+}
+
+/* Asosiy qatlam shaffof bo'lsin (fon ko'rinsin) */
+body div.flex.h-full.flex-col.bg-slate-50 { background: transparent; }
+
+/* Kartalar: shisha effekti */
+body .card {
+  background: var(--w-glass);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  box-shadow: var(--w-shadow);
+  animation: wCardIn 0.5s ease-out both;
+}
+@keyframes wCardIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Yuqori panel + yangi yil chiroqlari */
+body header.sticky {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  border-bottom: 1px solid rgba(169, 228, 247, 0.9);
+  box-shadow: 0 4px 18px rgba(16, 78, 111, 0.12);
+}
+body header.sticky::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 14px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 10px 5px, #ff3b5c 0 3.5px, transparent 4.5px) 0 0 / 80px 14px repeat-x,
+    radial-gradient(circle at 30px 5px, #ffd24a 0 3.5px, transparent 4.5px) 0 0 / 80px 14px repeat-x,
+    radial-gradient(circle at 50px 5px, #34d27b 0 3.5px, transparent 4.5px) 0 0 / 80px 14px repeat-x,
+    radial-gradient(circle at 70px 5px, #4db6d6 0 3.5px, transparent 4.5px) 0 0 / 80px 14px repeat-x;
+  animation: wTwinkle 3.6s ease-in-out infinite alternate;
+}
+@keyframes wTwinkle {
+  from { opacity: 0.5; }
+  to   { opacity: 1; }
+}
+
+/* Yon menyu (kompyuter va telefondagi ochiladigan) */
+body aside nav.flex {
+  background-image: linear-gradient(180deg, #0B2A3D 0%, #104E6F 60%, #0B2A3D 100%);
+  box-shadow: 4px 0 24px rgba(11, 42, 61, 0.25);
+}
+
+/* Pastki menyu (telefon) */
+body nav.fixed {
+  background: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  border-top: 1px solid rgba(169, 228, 247, 0.95);
+}
+
+/* Jadvallar */
+table { border-collapse: collapse; }
+thead th {
+  background: linear-gradient(135deg, var(--w-900), var(--w-700));
+  color: var(--w-50);
+}
+tbody tr:nth-child(even) { background: rgba(169, 228, 247, 0.22); }
+tbody tr { transition: background 0.15s ease; }
+tbody tr:hover { background: rgba(77, 182, 214, 0.18); }
+
+/* Tugmalar: shakli va bosilish effekti (ranglari o'zgarmaydi) */
+button {
+  border-radius: 12px;
+  transition: filter 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+button:not([disabled]):hover {
+  filter: brightness(1.08);
+  box-shadow: 0 6px 16px rgba(30, 126, 160, 0.25);
+}
+button:not([disabled]):active { transform: scale(0.97); }
+
+/* Kiritish maydonlari */
+input, select, textarea {
+  border-radius: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--w-300);
+  box-shadow: 0 0 0 3px rgba(77, 182, 214, 0.35);
+}
+
+/* Aylantirish chizig'i */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--w-300); border-radius: 8px; }
+::-webkit-scrollbar-track { background: var(--w-50); }
+
+/* Harakatni kamaytirish yoqilgan bo'lsa, animatsiyalar o'chadi */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body .card,
+  body header.sticky::after { animation: none; }
+}
+
+/* ===== JONLI CHIROQLAR: ikki guruh navbatma-navbat yonadi ===== */
+body header.sticky::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 14px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 10px 5px, #ff3b5c 0 3.5px, transparent 4.5px) 0 0 / 80px 14px repeat-x,
+    radial-gradient(circle at 50px 5px, #34d27b 0 3.5px, transparent 4.5px) 0 0 / 80px 14px repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255, 90, 120, 0.8));
+  animation: wBlinkA 1.3s ease-in-out infinite;
+}
+body header.sticky::after {
+  background:
+    radial-gradient(circle at 30px 5px, #ffd24a 0 3.5px, transparent 4.5px) 0 0 / 80px 14px repeat-x,
+    radial-gradient(circle at 70px 5px, #4db6d6 0 3.5px, transparent 4.5px) 0 0 / 80px 14px repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255, 210, 74, 0.85));
+  animation: wBlinkB 1.9s ease-in-out infinite;
+}
+@keyframes wBlinkA {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.2; }
+}
+@keyframes wBlinkB {
+  0%, 100% { opacity: 0.2; }
+  50%      { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body header.sticky::before,
+  body header.sticky::after { animation: none; opacity: 1; }
+}
