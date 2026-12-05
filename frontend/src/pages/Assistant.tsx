@@ -12,7 +12,7 @@ import { isOwner } from '../utils/owner';
 interface Plan { steps: PlanStep[]; actions: AiAction[]; command: string; orgId: string }
 interface Message extends ChatTurn { plan?: Plan }
 
-const EXAMPLES = ['41-guruhni 2-kurs qil', '67 nomli 1-kurs guruh yarat', "Fayldagi o'quvchilarni 67-guruhga qo'sh"];
+const EXAMPLES = ["Bugun qancha o'quvchi keldi?", '41-guruhni 2-kurs qil', '67 nomli 1-kurs guruh yarat', "Fayldagi o'quvchilarni 67-guruhga qo'sh"];
 
 export default function Assistant() {
   const { user, isReadOnly } = useAuth();
@@ -47,9 +47,10 @@ export default function Assistant() {
       const res = await askAssistant(command, orgId, table, history);
       if (res.actions.length) {
         const plan = { steps: await buildPlan(res.actions, orgId, table), actions: res.actions, command, orgId };
+        const needsConfirm = plan.steps.some((s) => !s.info);
         const summary = plan.steps.map((s) => s.error ? `${s.title}: ${s.error}` : s.title).join('; ');
-        add({ role: 'ai', text: res.reply || `Reja: ${summary}`, plan });
-        setPending(plan);
+        add({ role: 'ai', text: res.reply || (needsConfirm ? `Reja: ${summary}` : summary), plan });
+        setPending(needsConfirm ? plan : null);
       } else {
         add({ role: 'ai', text: res.reply || 'Tushunmadim, boshqacha yozib ko\'ring.' });
       }
@@ -66,7 +67,8 @@ export default function Assistant() {
     setPending(null);
     setBusy(true);
     try {
-      await runPlan(plan.steps, plan.command, plan.actions, plan.orgId);
+      // Savol javoblari (info) bajarilmaydi, faqat o'zgartirishlar
+      await runPlan(plan.steps.filter((s) => !s.info), plan.command, plan.actions, plan.orgId);
       setFile(null);
       add({ role: 'ai', text: 'Bajarildi ✅' });
     } catch (e) {
@@ -129,7 +131,7 @@ export default function Assistant() {
                 ))}
                 {pending === m.plan && (
                   <div className="flex gap-2 pt-1">
-                    <Button onClick={confirm} disabled={busy || isReadOnly || !m.plan.steps.every((s) => s.run && !s.error)}>Tasdiqlash</Button>
+                    <Button onClick={confirm} disabled={busy || isReadOnly || !m.plan.steps.every((s) => s.info || (s.run && !s.error))}>Tasdiqlash</Button>
                     <Button variant="secondary" onClick={() => setPending(null)} disabled={busy}>Bekor qilish</Button>
                   </div>
                 )}

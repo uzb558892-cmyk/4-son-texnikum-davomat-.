@@ -1,10 +1,14 @@
 import { db } from './supabase';
 import { invalidateGroupsCache } from './groupsService';
 import { invalidateStudentsCache } from './studentsService';
+import { dutyService, todayTashkent } from './dutyService';
+import { invalidateDashboardCache } from './dashboardService';
+import { invalidateLocksCache } from './attendanceService';
+import { answerQuestion } from './assistantQueries';
 import type { Table } from '../utils/readTable';
 
 export interface AiAction { name: string; args: Record<string, any> }
-export interface PlanStep { title: string; details: string[]; error?: string; run?: () => Promise<void> }
+export interface PlanStep { title: string; details: string[]; error?: string; info?: boolean; run?: () => Promise<void> }
 interface GroupRef { id: string | null; name: string; course: number | null }
 
 const norm = (s: string) => String(s ?? '').toLowerCase().replace(/[‘’ʻʼ`']/g, "'").replace(/\s+/g, ' ').trim();
@@ -62,6 +66,11 @@ export async function buildPlan(actions: AiAction[], orgId: string, table: Table
     const n = Number(c);
     if (!Number.isInteger(n) || n < 1 || n > 4) throw new Error('Kurs 1 dan 4 gacha bo\'lishi kerak');
     return n;
+  };
+  const checkDate = (d: unknown) => {
+    const s = d ? String(d) : todayTashkent();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) throw new Error("Sana noto'g'ri");
+    return s;
   };
   const pick = async (g: GroupRef, names: string[]) => {
     const students = await loadStudents(g.id);
@@ -161,6 +170,48 @@ export async function buildPlan(actions: AiAction[], orgId: string, table: Table
         run: async () => check(await db().from('students').update({ is_active: active }).in('id', students.map((s) => s.id)))
       };
     }
+    if (name === 'show_info') {
+      const group = args.group ? find(args.group) : null;
+      return { info: true, ...(await answerQuestion(args, orgId, checkDate(args.date), group, groups)) };
+    }
+    if (name === 'mark_attendance') {
+      const g = find(args.group);
+      const date = checkDate(args.date);
+      if (date > todayTashkent()) throw new Error("Kelajak sanasiga davomat belgilab bo'lmaydi");
+      const status = ({ present: 'present', excused: 'excused_absent', unexcused: 'unexcused_absent' } as Record<string, string>)[args.status];
+      if (!status) throw new Error("Holat aytilmadi: keldi, sababli yoki sababsiz");
+      if (!args.names?.length && args.everyone !== true) throw new Error('Kimlarni belgilash aytilmadi');
+      const students = args.names?.length ? await pick(g, args.names) : (await loadStudents(g.id)).filter((s) => s.is_active);
+      if (!students.length) throw new Error("O'quvchi topilmadi");
+      const label = ({ present: 'Keldi', excused: 'Sababli', unexcused: 'Sababsiz' } as Record<string, string>)[args.status];
+      return {
+        title: `${date}, ${g.name}: ${students.length} ta o'quvchi "${label}" deb belgilanadi (avvalgisi almashadi)`,
+        details: students.map((s) => s.full_name),
+        run: async () => check(await db().rpc('mark_attendance_bulk', {
+          p_group_id: idOf(g), p_lesson_date: date, p_para: 1,
+          p_records: students.map((s) => ({ student_id: s.id, status, note: null }))
+        }))
+      };
+    }
+    if (name === 'add_duty') {
+      const date = checkDate(args.date);
+      const { data, error } = await db().from('profiles').select('id, full_name')
+        .eq('organization_id', orgId).eq('role', 'navbatchi').eq('is_active', true);
+      if (error) throw error;
+      const wanted = norm(args.person);
+      if (!wanted) throw new Error('Navbatchi ismi aytilmadi');
+      const found = (data ?? []).filter((p: any) => norm(p.full_name).includes(wanted));
+      if (found.length !== 1) throw new Error(found.length ? `"${args.person}" ga bir nechta navbatchi mos keldi` : `"${args.person}" navbatchilar ichida topilmadi`);
+      const weekly = args.weekly === true;
+      return {
+        title: `Navbatchilik: ${found[0].full_name}, ${weekly ? `${date} dagi hafta kuni, har hafta` : date}`,
+        details: [],
+        run: async () => {
+          const { data: auth } = await db().auth.getUser();
+          await dutyService.add(found[0].id, date, auth.user!.id, orgId, weekly);
+        }
+      };
+    }
     throw new Error(`Noma'lum amal: ${name}`);
   };
 
@@ -187,5 +238,7 @@ export async function runPlan(steps: PlanStep[], command: string, actions: AiAct
   } finally {
     invalidateStudentsCache();
     invalidateGroupsCache();
+    invalidateDashboardCache();
+    invalidateLocksCache();
   }
 }
