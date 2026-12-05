@@ -24,7 +24,7 @@ export async function answerQuestion(
       const s: any = await dashboardService.stats(date, groupId, true, orgId);
       return {
         title: `${date}${where}: ${s.students} o'quvchidan ${s.present} tasi keldi`,
-        details: [`Sababli: ${s.excused}`, `Sababsiz: ${s.unexcused}`, `Darsdan qochgan: ${s.skipped}`]
+        details: [`Davomat: ${s.students ? Math.round(s.present * 100 / s.students) : 0}%`, `Sababli: ${s.excused}`, `Sababsiz: ${s.unexcused}`, `Darsdan qochgan: ${s.skipped}`]
       };
     }
     case 'not_marked': {
@@ -38,12 +38,13 @@ export async function answerQuestion(
       const byStudent = args.kind === 'absentees';
       const rows: any[] = await reportsService.get({ period, date, groupBy: byStudent ? 'student' : 'group', groupId } as any, orgId);
       const missed = (r: any) => r.excused + r.unexcused + r.skipped;
-      const list = (byStudent ? rows.filter((r) => missed(r) > 0) : rows).sort((a, b) => missed(b) - missed(a));
+      const pct = (r: any) => { const t = r.present + missed(r); return t ? Math.round(r.present * 100 / t) : 0; };
+      const list = (byStudent ? rows.filter((r) => missed(r) > 0) : rows).sort((a, b) => byStudent ? missed(b) - missed(a) : pct(a) - pct(b));
       return {
-        title: byStudent ? `${periodName}${where}: kelmaganlar ${list.length} ta` : `${periodName}${where}: guruhlar hisoboti`,
-        details: list.map((r) => byStudent
+        title: byStudent ? `${periodName}${where}: kelmaganlar ${list.length} ta${list.length > 10 ? ' (birinchi 10 tasi)' : ''}` : `${periodName}${where}: guruhlar hisoboti (past foiz birinchi)`,
+        details: (byStudent ? list.slice(0, 10) : list).map((r) => byStudent
           ? `${r.label} (${r.sub}): sababsiz ${r.unexcused}, sababli ${r.excused}, qochgan ${r.skipped}`
-          : `${r.label}: keldi ${r.present}, kelmadi ${missed(r)}`)
+          : `${r.label}: ${pct(r)}% (keldi ${r.present}, kelmadi ${missed(r)})`)
       };
     }
     case 'who_marked': {
