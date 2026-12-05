@@ -6,6 +6,7 @@ import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import PageHeader from '../components/PageHeader';
+import MarkedBy from '../components/MarkedBy';
 import { Field, Input, Select, SearchInput } from '../components/Fields';
 import Button from '../components/Button';
 import { ErrorBox, Toast } from '../components/Feedback';
@@ -114,6 +115,8 @@ export default function Attendance() {
         </div>
       )}
       {(role === 'manaviyatchi' || role === 'direktor') && <div className={`${BOX} border-indigo-200/80 bg-indigo-50/50 text-slate-700`}>Siz davomatni faqat ko'ra olasiz.</div>}
+
+      <MarkedBy info={currentLock} />
 
       <div className="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Sana"><Input type="date" value={date} disabled={isDuty} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>

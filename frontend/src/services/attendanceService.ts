@@ -9,6 +9,7 @@ export interface GroupLockInfo {
   markedBy: string;
   markedByName: string;
   markedByRole: string | null;
+  markers: { id: string; name: string; role: string | null }[];
 }
 
 const LOCK_TTL_MS = 20_000;
@@ -42,22 +43,19 @@ export const attendanceService = {
     if (!force && hit && now - hit.at < LOCK_TTL_MS) {
       return hit.data;
     }
-    let q = db().from('attendance')
-      .select('group_id, marked_by, profiles:marked_by(full_name, role), groups!inner(organization_id)')
-      .eq('lesson_date', date)
-      .not('marked_by', 'is', null);
-    if (organizationId) q = q.eq('groups.organization_id', organizationId);
-    const { data, error } = await q;
+    // profiles RLS boshqa foydalanuvchi ismini yashiradi, shuning uchun RPC ishlatiladi
+    const { data, error } = await db().rpc('get_attendance_markers', { p_from: date, p_to: date });
     if (error) throw error;
     const map: Record<string, GroupLockInfo> = {};
     for (const r of (data ?? []) as any[]) {
-      if (!r.group_id || !r.marked_by || map[r.group_id]) continue;
-      const prof = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
-      map[r.group_id] = {
-        markedBy: r.marked_by,
-        markedByName: prof?.full_name ?? 'Boshqa navbatchi',
-        markedByRole: prof?.role ?? null
-      };
+      if (!r.group_id || !r.marked_by) continue;
+      const marker = { id: r.marked_by, name: r.marker_name ?? "Noma'lum", role: r.marker_role ?? null };
+      const info = map[r.group_id];
+      if (!info) {
+        map[r.group_id] = { markedBy: marker.id, markedByName: marker.name, markedByRole: marker.role, markers: [marker] };
+      } else if (!info.markers.some((m) => m.id === marker.id)) {
+        info.markers.push(marker);
+      }
     }
     lockCache.set(cacheKey, { at: Date.now(), data: map });
     return map;

@@ -6,6 +6,7 @@ import { PremiumGate } from '../components/PremiumGate';
 import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import PageHeader from '../components/PageHeader';
+import MarkedBy from '../components/MarkedBy';
 import { Field, Input, Select, SearchInput } from '../components/Fields';
 import Button from '../components/Button';
 import { ErrorBox, Toast } from '../components/Feedback';
@@ -150,6 +151,8 @@ export default function QuickAttendance() {
           Bu guruhning davomati allaqachon <strong>{currentLock?.markedByName}</strong> tomonidan olingan. Boshqa navbatchi o&apos;zgartira olmaydi — boshqa guruhni tanlang.
         </div>
       )}
+
+      <MarkedBy info={currentLock} />
 
       <div className="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Sana">
