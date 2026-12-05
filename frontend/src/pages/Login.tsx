@@ -31,8 +31,8 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-screen grid-rows-[auto_1fr] bg-slate-50 lg:grid-cols-2 lg:grid-rows-1">
-      <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-900 px-6 pb-16 pt-10 text-white lg:p-14">
+    <div className="login-page grid min-h-screen grid-rows-[auto_1fr] bg-slate-50 lg:grid-cols-2 lg:grid-rows-1">
+      <div className="login-hero relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-900 px-6 pb-16 pt-10 text-white lg:p-14">
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-indigo-500/25 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-sky-500/15 blur-3xl" aria-hidden />
 
@@ -87,10 +87,10 @@ export default function Login() {
         </div>
       </div>
 
-      <div className="flex flex-1 items-start justify-center bg-slate-50 px-4 py-0 lg:items-center lg:py-10">
+      <div className="login-right flex flex-1 items-start justify-center bg-slate-50 px-4 py-0 lg:items-center lg:py-10">
         <form
           onSubmit={submit}
-          className="relative z-10 -mt-8 w-full max-w-md space-y-5 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:mt-0"
+          className="login-form relative z-10 -mt-8 w-full max-w-md space-y-5 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:mt-0"
         >
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Tizimga kirish</h1>
