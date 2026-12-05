@@ -10,7 +10,7 @@ export default function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/85 bg-gradient-to-r from-white via-slate-50/40 to-indigo-50/60 px-5 py-4 shadow-sm">
+    <div className="page-header relative overflow-hidden mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/85 bg-gradient-to-r from-white via-slate-50/40 to-indigo-50/60 px-5 py-4 shadow-sm">
       <div className="flex items-start gap-3">
         <span className="mt-1 hidden h-7 w-1 shrink-0 rounded-full bg-gradient-to-b from-indigo-600 to-indigo-400 sm:block" aria-hidden />
         <div>

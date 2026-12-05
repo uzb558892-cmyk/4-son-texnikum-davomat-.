@@ -19,14 +19,14 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className={`animate-fadeIn max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-slate-200/80 bg-white shadow-2xl sm:rounded-2xl ${
+        className={`modal-panel animate-fadeIn max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-slate-200/80 bg-white shadow-2xl sm:rounded-2xl ${
           wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'
         }`}
       >

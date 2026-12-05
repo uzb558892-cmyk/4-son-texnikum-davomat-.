@@ -72,7 +72,7 @@ export default function StatCard({
   const t = TONE[tone];
   return (
     <div
-      className={`group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-b ${t.glow} to-white p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${t.ring}`}
+      className={`stat-card group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-b ${t.glow} to-white p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${t.ring}`}
     >
       <div className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${t.topBar}`} />
       <div className="flex items-start justify-between gap-3 pt-1">
