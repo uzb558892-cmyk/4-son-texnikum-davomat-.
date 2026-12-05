@@ -12,7 +12,7 @@ initAnalyticsAndConsent();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <SnowCanvas />
+    {/* <SnowCanvas /> */}
     <BrowserRouter>
       <AuthProvider>
         <App />

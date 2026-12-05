@@ -18,6 +18,7 @@ const QuickAttendance = lazy(() => import('./pages/QuickAttendance'));
 const Warnings = lazy(() => import('./pages/Warnings'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Users = lazy(() => import('./pages/Users'));
+const Assistant = lazy(() => import('./pages/Assistant'));
 const Settings = lazy(() => import('./pages/Settings'));
 const ParentPage = lazy(() => import('./pages/ParentPage'));
 const DutySchedule = lazy(() => import('./pages/DutySchedule'));
@@ -85,6 +86,7 @@ export default function App() {
               </Route>
               <Route element={<ProtectedRoute roles={['admin']} />}>
                 <Route path="/foydalanuvchilar" element={<Users />} />
+                <Route path="/ai-yordamchi" element={<Assistant />} />
               </Route>
               <Route element={<ProtectedRoute roles={['group_leader']} />}>
                 <Route path="/guruh-rahbari" element={<LeaderDashboard />} />

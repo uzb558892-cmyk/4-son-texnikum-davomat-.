@@ -41,3 +41,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.list-users]
 verify_jwt = false
+
+[functions.ai-assistant]
+verify_jwt = false
