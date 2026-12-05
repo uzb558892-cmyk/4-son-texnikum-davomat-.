@@ -26,6 +26,9 @@ export default function Assistant() {
   // Parollar faqat shu yerda turadi: suhbatga, tarixga va AI'ga tushmaydi
   const [secrets, setSecrets] = useState<Record<number, string>>({});
   const end = useRef<HTMLDivElement>(null);
+  const [listening, setListening] = useState(false);
+  const rec = useRef<any>(null);
+  useEffect(() => () => { rec.current?.abort?.(); }, []);
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, busy]);
   // Texnikum almashsa, eski suhbat va reja bekor bo'ladi
@@ -34,6 +37,21 @@ export default function Assistant() {
   if (!isOwner(user)) return <Navigate to="/" replace />;
 
   const add = (m: Message) => setMessages((list) => [...list, m]);
+
+  function toggleMic() {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { add({ role: 'ai', text: 'Bu brauzerda ovoz ishlamaydi. Chrome ishlating.' }); return; }
+    if (listening) { rec.current?.stop(); return; }
+    const r = new SR();
+    r.lang = 'uz-UZ';
+    r.interimResults = false;
+    r.onresult = (e: any) => { const t = e.results[0]?.[0]?.transcript ?? ''; if (t) setText((v) => (v ? v + ' ' : '') + t); };
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    rec.current = r;
+    setListening(true);
+    r.start();
+  }
 
   async function send() {
     const command = text.trim();
@@ -180,6 +198,15 @@ export default function Assistant() {
             +
             <input type="file" accept=".xlsx,.csv" className="hidden" disabled={busy} onChange={(e) => void pickFile(e.currentTarget)} />
           </label>
+          <button
+            type="button"
+            onClick={toggleMic}
+            disabled={busy}
+            aria-label="Ovoz bilan yozish"
+            className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-lg', listening ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-600')}
+          >
+            🎤
+          </button>
           <textarea
             className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent px-1 py-2 text-sm text-slate-900 outline-none"
             rows={Math.min(4, text.split('\n').length)}
