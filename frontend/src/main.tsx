@@ -19,4 +19,3 @@ createRoot(document.getElementById('root')!).render(
 );
 import './theme-arctic.css';
 import './theme-rgb.css';
-import './theme-newyear.css';
