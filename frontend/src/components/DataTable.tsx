@@ -73,7 +73,7 @@ export default function DataTable<T>({
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+    <div className="data-table overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           <thead>

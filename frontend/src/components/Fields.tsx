@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { cx } from '../utils/format';
 
 const base =
-  'w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-base text-slate-800 shadow-2xs transition-colors duration-150 sm:py-2 sm:text-sm placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-400';
+  'field-input w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-base text-slate-800 shadow-2xs transition-colors duration-150 sm:py-2 sm:text-sm placeholder:text-slate-400 hover:border-slate-300 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200 disabled:bg-slate-100 disabled:text-slate-400';
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

@@ -346,3 +346,51 @@ a[class*="flex"] { -webkit-tap-highlight-color: rgba(77, 182, 214, 0.25); }
   body main { padding-left: 12px; padding-right: 12px; }
   body .page-header h1 { font-size: 1.1rem; }
 }
+
+/* ===== JADVAL (DataTable) ===== */
+body .data-table {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  box-shadow: var(--w-shadow);
+  animation: wCardIn 0.5s ease-out both;
+}
+body .data-table thead tr {
+  background: linear-gradient(135deg, #0B2A3D, #104E6F);
+  border-bottom: 0;
+}
+body .data-table thead th {
+  background: transparent;
+  color: #E6F8FF;
+}
+body .data-table thead th:hover {
+  background: rgba(77, 182, 214, 0.25);
+  color: #ffffff;
+}
+body .data-table tbody tr:hover { background: rgba(77, 182, 214, 0.16); }
+body .data-table > div.border-t {
+  background: rgba(230, 248, 255, 0.8);
+  border-top-color: var(--w-200);
+}
+
+/* ===== SHAKL MAYDONLARI ===== */
+body .field-input {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: var(--w-200);
+}
+body .field-input:hover { border-color: var(--w-300); }
+body .field-input:focus { background: #ffffff; }
+
+/* ===== HOLAT BELGILARI ===== */
+body .status-badge {
+  box-shadow: 0 2px 8px rgba(16, 78, 111, 0.14);
+  transition: transform 0.15s ease;
+}
+body .status-badge:hover { transform: translateY(-1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  body .data-table { animation: none; }
+  body .status-badge:hover { transform: none; }
+}
