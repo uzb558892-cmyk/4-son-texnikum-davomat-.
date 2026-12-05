@@ -23,11 +23,14 @@ async function loadStudents(groupId: string | null) {
   return (data ?? []) as { id: string; full_name: string; is_active: boolean }[];
 }
 
-export async function askAssistant(message: string, orgId: string, table: Table | null) {
+export interface ChatTurn { role: 'user' | 'ai'; text: string }
+
+export async function askAssistant(message: string, orgId: string, table: Table | null, history: ChatTurn[] = []) {
   const groups = await loadGroups(orgId);
   const { data, error } = await db().functions.invoke('ai-assistant', {
     body: {
       message,
+      history,
       groups: groups.map((g) => ({ name: g.name, course: g.course })),
       // AI'ga faqat ustun nomlari va qatorlar soni boradi
       file: table ? { columns: table.headers, rowCount: table.rows.length } : null

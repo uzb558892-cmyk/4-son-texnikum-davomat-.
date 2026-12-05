@@ -57,13 +57,20 @@ Deno.serve(async (req) => {
     "Fayl ustunlari: " + (body?.file ? JSON.stringify(body.file).slice(0, 2000) : "fayl yuklanmagan"),
   ].join("\n");
 
+  // Oldingi yozishmalar: "qaysi kurs?" - "2" kabi davomiy suhbat uchun
+  const history = (Array.isArray(body?.history) ? body.history : []).slice(-8).map((h: any) => ({
+    role: h?.role === "ai" ? "model" : "user",
+    parts: [{ text: String(h?.text ?? "").slice(0, 2000) }],
+  }));
+  while (history.length && history[0].role !== "user") history.shift();
+
   const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts: [{ text: message }] }],
+      contents: [...history, { role: "user", parts: [{ text: message }] }],
       tools: [{ functionDeclarations: tools }],
     }),
   });
