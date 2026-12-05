@@ -21,7 +21,7 @@ export default function SnowCanvas() {
     if (!ctx) return;
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = 1;
     let w = 0;
     let h = 0;
     let raf = 0;
@@ -50,8 +50,8 @@ export default function SnowCanvas() {
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const target = w < 640
-        ? Math.min(70, Math.round((w * h) / 6000))
-        : Math.min(140, Math.round((w * h) / 7000));
+        ? Math.min(35, Math.round((w * h) / 12000))
+        : Math.min(80, Math.round((w * h) / 12000));
       while (flakes.length < target) flakes.push(make(true));
       if (flakes.length > target) flakes.length = target;
     };
@@ -82,6 +82,7 @@ export default function SnowCanvas() {
     };
 
     const step = (now: number) => {
+      if (now - last < 33) { raf = requestAnimationFrame(step); return; }
       const dt = Math.min(now - last, 50) / 1000;
       last = now;
       t = now;

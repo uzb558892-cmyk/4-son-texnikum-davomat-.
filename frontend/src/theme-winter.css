@@ -434,3 +434,30 @@ body main a:not([class*="bg-"]):hover { color: var(--w-700); }
   body header.sticky::before,
   body header.sticky::after { display: none !important; }
 }
+
+/* ===== TEZLIK: og'ir effektlar o'chirildi ===== */
+*, *::before, *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Shisha o'rniga quyuqroq yarim shaffof fon */
+body .card,
+body .stat-card,
+body .page-header,
+body .data-table,
+body .login-form { background: rgba(255, 255, 255, 0.93); }
+body header.sticky,
+body nav.fixed { background: rgba(255, 255, 255, 0.96); }
+body .modal-panel { background: rgba(255, 255, 255, 0.98); }
+body .modal-overlay { background: rgba(11, 42, 61, 0.62); }
+
+/* Harakatlanuvchi fon nuri va og'ir animatsiyalar o'chadi */
+body::before { animation: none; will-change: auto; }
+body .card,
+body .stat-card,
+body .page-header,
+body .data-table { animation: none; }
+body header.sticky::before,
+body header.sticky::after { filter: none; }
+.login-hero::before { animation: none; }
