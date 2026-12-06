@@ -10,7 +10,7 @@ export interface SubscriptionState {
 
 const OWNER_EMAILS = ['uzb558892@gmail.com'].map((v) => v.trim().toLowerCase());
 // Pullik rejim avtomatik boshlanadigan sana (12-dekabr, Toshkent vaqti)
-const PAID_MODE_START_MS = new Date('2026-12-12T00:00:00+05:00').getTime();
+const PAID_MODE_START_MS = new Date('2026-12-10T00:00:00+05:00').getTime();
 
 export function useSubscription(
   userId?: string | null,

@@ -52,7 +52,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
 
   if (!isOpen) return null;
 
-  const amount = selectedPlan === 'monthly' ? 10000 : 65000;
+  const amount = selectedPlan === 'monthly' ? 10000 : 80000;
   const code = paymentCode(userId);
   const durationLabel = selectedPlan === 'monthly' ? '30 kun' : '365 kun (1 yil)';
 
@@ -160,8 +160,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
               5 oy tekin
             </span>
             <div className="text-sm font-semibold">Yillik</div>
-            <div className="text-lg font-bold mt-1">65 000 so‘m</div>
-            <div className="text-xs text-gray-500 mt-1">365 kun (~5 417 so‘m/oy)</div>
+            <div className="text-lg font-bold mt-1">80 000 so‘m</div>
+            <div className="text-xs text-gray-500 mt-1">365 kun (~6 667 so‘m/oy)</div>
           </button>
         </div>
 
