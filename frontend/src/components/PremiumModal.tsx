@@ -161,7 +161,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
             </span>
             <div className="text-sm font-semibold">Yillik</div>
             <div className="text-lg font-bold mt-1">65 000 so‘m</div>
-            <div className="text-xs text-gray-500 mt-1">365 kun (~4 167 so‘m/oy)</div>
+            <div className="text-xs text-gray-500 mt-1">365 kun (~5 417 so‘m/oy)</div>
           </button>
         </div>
 
