@@ -12,6 +12,7 @@ import Button from '../components/Button';
 import Icon from '../components/Icon';
 import { ErrorBox, Loader } from '../components/Feedback';
 import AnnouncementsBoard from '../components/AnnouncementsBoard';
+import WinterBanner from '../components/WinterBanner';
 import { formatDate, todayISO } from '../utils/format';
 
 interface GroupSummaryRow {
@@ -380,6 +381,7 @@ export default function DashboardView({
 
   return (
     <>
+      <WinterBanner title="4-SON TEXNIKUM DAVOMAT" subtitle="Ta'lim sifati – bizning maqsadimiz!" />
       <AnnouncementsBoard />
 
       <PageHeader

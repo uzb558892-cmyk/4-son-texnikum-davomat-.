@@ -5,54 +5,61 @@ type Tone = 'slate' | 'blue' | 'green' | 'amber' | 'red' | 'violet';
 const TONE: Record<
   Tone,
   {
-    topBar: string;
+    cardBg: string;
+    border: string;
     iconBox: string;
-    ring: string;
     valueText: string;
-    glow: string;
+    labelText: string;
+    subText: string;
   }
 > = {
   slate: {
-    topBar: 'from-indigo-900 via-slate-700 to-amber-500/70',
-    iconBox: 'bg-gradient-to-br from-slate-100 to-indigo-50/80 text-indigo-950 ring-1 ring-slate-200/90',
-    ring: 'hover:border-indigo-300/80',
-    valueText: 'text-slate-950',
-    glow: 'from-indigo-500/[0.03]'
+    cardBg: 'from-slate-100 via-slate-50 to-white',
+    border: 'border-slate-200/80 hover:border-slate-300',
+    iconBox: 'bg-white/70 text-slate-700 ring-1 ring-slate-300/60',
+    valueText: 'text-slate-900',
+    labelText: 'text-slate-800',
+    subText: 'text-slate-500'
   },
   blue: {
-    topBar: 'from-indigo-600 via-blue-600 to-amber-400/80',
-    iconBox: 'bg-gradient-to-br from-indigo-950 via-indigo-900 to-blue-900 text-amber-300 ring-1 ring-amber-400/30 shadow-xs',
-    ring: 'hover:border-indigo-400/70',
-    valueText: 'text-indigo-950',
-    glow: 'from-indigo-600/[0.04]'
+    cardBg: 'from-sky-200 via-blue-100 to-white',
+    border: 'border-blue-200/80 hover:border-blue-300',
+    iconBox: 'bg-gradient-to-br from-blue-700 to-indigo-800 text-amber-200 ring-1 ring-white/40 shadow-sm',
+    valueText: 'text-blue-950',
+    labelText: 'text-blue-900',
+    subText: 'text-blue-700/80'
   },
   green: {
-    topBar: 'from-emerald-600 via-teal-600 to-amber-400/70',
-    iconBox: 'bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-emerald-300 ring-1 ring-emerald-400/30 shadow-xs',
-    ring: 'hover:border-emerald-400/70',
+    cardBg: 'from-emerald-200 via-teal-100 to-white',
+    border: 'border-emerald-200/80 hover:border-emerald-300',
+    iconBox: 'bg-gradient-to-br from-emerald-700 to-teal-800 text-amber-200 ring-1 ring-white/40 shadow-sm',
     valueText: 'text-emerald-950',
-    glow: 'from-emerald-500/[0.04]'
+    labelText: 'text-emerald-900',
+    subText: 'text-emerald-700/80'
   },
   amber: {
-    topBar: 'from-amber-500 via-amber-400 to-yellow-500',
-    iconBox: 'bg-gradient-to-br from-amber-950 via-stone-900 to-amber-900 text-amber-300 ring-1 ring-amber-400/35 shadow-xs',
-    ring: 'hover:border-amber-400/80',
+    cardBg: 'from-amber-200 via-orange-100 to-white',
+    border: 'border-amber-200/80 hover:border-amber-300',
+    iconBox: 'bg-gradient-to-br from-amber-600 to-orange-700 text-white ring-1 ring-white/40 shadow-sm',
     valueText: 'text-amber-950',
-    glow: 'from-amber-500/[0.05]'
+    labelText: 'text-amber-900',
+    subText: 'text-amber-700/80'
   },
   red: {
-    topBar: 'from-rose-600 via-red-600 to-amber-400/70',
-    iconBox: 'bg-gradient-to-br from-rose-950 via-slate-900 to-rose-900 text-rose-300 ring-1 ring-rose-400/30 shadow-xs',
-    ring: 'hover:border-rose-400/70',
+    cardBg: 'from-rose-200 via-red-100 to-white',
+    border: 'border-rose-200/80 hover:border-rose-300',
+    iconBox: 'bg-gradient-to-br from-rose-700 to-red-800 text-white ring-1 ring-white/40 shadow-sm',
     valueText: 'text-rose-950',
-    glow: 'from-rose-500/[0.04]'
+    labelText: 'text-rose-900',
+    subText: 'text-rose-700/80'
   },
   violet: {
-    topBar: 'from-indigo-700 via-violet-700 to-amber-400/75',
-    iconBox: 'bg-gradient-to-br from-indigo-950 via-violet-950 to-slate-900 text-amber-300 ring-1 ring-violet-400/30 shadow-xs',
-    ring: 'hover:border-violet-400/70',
-    valueText: 'text-indigo-950',
-    glow: 'from-violet-500/[0.04]'
+    cardBg: 'from-violet-200 via-purple-100 to-white',
+    border: 'border-violet-200/80 hover:border-violet-300',
+    iconBox: 'bg-gradient-to-br from-violet-700 to-purple-800 text-amber-200 ring-1 ring-white/40 shadow-sm',
+    valueText: 'text-violet-950',
+    labelText: 'text-violet-900',
+    subText: 'text-violet-700/80'
   }
 };
 
@@ -72,14 +79,13 @@ export default function StatCard({
   const t = TONE[tone];
   return (
     <div
-      className={`stat-card group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-b ${t.glow} to-white p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${t.ring}`}
+      className={`stat-card group relative overflow-hidden rounded-2xl border bg-gradient-to-br ${t.cardBg} p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${t.border}`}
     >
-      <div className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${t.topBar}`} />
-      <div className="flex items-start justify-between gap-3 pt-1">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className={`tabular-nums text-2xl font-extrabold tracking-tight sm:text-[26px] ${t.valueText}`}>{value}</div>
-          <div className="mt-0.5 text-sm font-semibold text-slate-800">{label}</div>
-          {sub && <div className="mt-1 text-xs font-medium text-slate-500">{sub}</div>}
+          <div className={`mt-0.5 text-sm font-semibold ${t.labelText}`}>{label}</div>
+          {sub && <div className={`mt-1 text-xs font-medium ${t.subText}`}>{sub}</div>}
         </div>
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${t.iconBox}`}
