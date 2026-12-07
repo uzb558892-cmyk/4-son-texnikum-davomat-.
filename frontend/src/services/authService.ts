@@ -4,7 +4,7 @@ import { db } from './supabase';
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const client = db();
   const [{ data: profile, error }, { data: authData }] = await Promise.all([
-    client.from('profiles').select('id, full_name, role, is_active, organization_id').eq('id', userId).maybeSingle(),
+    client.from('profiles').select('id, full_name, role, is_active, organization_id, can_mark_present').eq('id', userId).maybeSingle(),
     client.auth.getUser()
   ]);
   if (error) throw error;

@@ -23,6 +23,7 @@ export default function Attendance() {
   const { activeOrganizationId } = useOrganization();
   const role = user?.role;
   const isAdmin = role === 'admin';
+  const canPresent = role !== 'group_leader' || user?.can_mark_present === true;
   const seeAll = role !== 'group_leader';
   const isDuty = role === 'navbatchi';
   const [date, setDate] = useState(isDuty ? todayTashkent() : todayISO());
@@ -74,6 +75,7 @@ export default function Attendance() {
     setMarks((m) => ({ ...m, [id]: { status } }));
   };
   const allPresent = () => {
+    if (!canPresent) return;
     if (!canEdit) return;
     setMarks(Object.fromEntries((students.data ?? []).map((s) => [s.id, { status: 'present' as const }])));
   };
@@ -98,7 +100,7 @@ export default function Attendance() {
     }
   }
 
-  const visibleStatuses = role === 'group_leader' ? STATUS_ORDER.filter((st) => st !== 'present' && st !== 'skipped') : STATUS_ORDER;
+  const visibleStatuses = role === 'group_leader' ? STATUS_ORDER.filter((st) => (canPresent || st !== 'present') && st !== 'skipped') : STATUS_ORDER;
   const counts = visibleStatuses.map((s) => ({ s, n: (Object.values(marks) as Mark[]).filter((m) => m.status === s).length }));
   const dutyReady = isDuty;
 
