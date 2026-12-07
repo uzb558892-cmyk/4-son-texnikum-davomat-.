@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export default function Modal({
   title,
@@ -17,7 +18,8 @@ export default function Modal({
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
 
-  return (
+  // Oyna body'ga chiqariladi: shisha effektli kartalar ichida qisilib qolmasligi uchun
+  return createPortal(
     <div
       className="modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
@@ -43,6 +45,7 @@ export default function Modal({
         </div>
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
