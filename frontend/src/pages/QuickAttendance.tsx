@@ -56,7 +56,7 @@ export default function QuickAttendance() {
   const allowed = isAdmin || role === 'davomatchi' || (canCheckDuty && meOnDutyToday);
 
   const currentLock = groupId ? (locks.data ?? {})[groupId] : undefined;
-  const lockedByOther = !isAdmin && role !== 'davomatchi' && !!currentLock && !!user && currentLock.markedBy !== user.id;
+  const lockedByOther = !isAdmin && role !== 'davomatchi' && !(role === 'group_leader' && user?.can_edit_taken === true) && !!currentLock && !!user && currentLock.markedBy !== user.id;
   const canEdit = allowed && !lockedByOther && !isReadOnly;
 
   const students = useAsync(

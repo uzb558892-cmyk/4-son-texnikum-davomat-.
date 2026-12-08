@@ -2,6 +2,7 @@ export type Role = 'admin' | 'group_leader' | 'manaviyatchi' | 'direktor' | 'nav
 
 export interface Profile {
   can_mark_present?: boolean;
+  can_edit_taken?: boolean;
   id: string;
   full_name: string;
   email: string;
