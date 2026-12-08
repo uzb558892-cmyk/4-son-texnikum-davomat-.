@@ -61,8 +61,11 @@ export default function Users() {
   const minPass = form && form.role !== 'group_leader' ? 10 : 8;
 
   const rows = useMemo(
-    () => all.filter((u) => (u.full_name + u.email).toLowerCase().includes(q.toLowerCase())),
-    [all, q]
+    () =>
+      all
+        .filter((u) => !activeOrganizationId || u.is_primary === true || u.organization_id === activeOrganizationId)
+        .filter((u) => (u.full_name + u.email).toLowerCase().includes(q.toLowerCase())),
+    [all, q, activeOrganizationId]
   );
   const groupName = (id: string | null) => (groups.data ?? []).find((g) => g.id === id)?.name ?? '—';
 
