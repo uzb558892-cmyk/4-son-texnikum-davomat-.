@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ThemePicker from '../components/ThemePicker';
 import { authService } from '../services';
 import { useAuth } from '../context/AuthContext';
 import PageHeader from '../components/PageHeader';
@@ -105,6 +106,7 @@ export default function Settings() {
           </div>
         </form>
       </div>
+      {user?.can_set_theme && <ThemePicker />}
     </>
   );
 }
