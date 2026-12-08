@@ -5,6 +5,7 @@ import Button from '../components/Button';
 import { Field, Input } from '../components/Fields';
 import Icon from '../components/Icon';
 import { errorMessage } from '../utils/format';
+import { availableTechnikums, selectedTechnikum, selectTechnikum, clearTechnikum } from '../services/supabase';
 
 export default function Login() {
   const { user, signIn } = useAuth();
@@ -15,6 +16,41 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
+
+  const needsPick = availableTechnikums.length > 1 && !selectedTechnikum;
+
+  function resetCache() {
+    try { localStorage.removeItem('cached_user_profile_v2'); } catch { /* ignore */ }
+  }
+  function choose(id: string) {
+    resetCache();
+    selectTechnikum(id);
+  }
+  function change() {
+    resetCache();
+    clearTechnikum();
+  }
+
+  const picker = (
+    <div className="login-form relative z-10 -mt-8 w-full max-w-md space-y-5 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:mt-0">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Texnikumni tanlang</h1>
+        <p className="mt-1 text-sm text-slate-500">Avval texnikumingizni tanlang, keyin tizimga kirasiz</p>
+      </div>
+      <div className="space-y-2.5">
+        {availableTechnikums.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => choose(t.id)}
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-semibold text-slate-800 transition hover:border-indigo-400 hover:bg-indigo-50"
+          >
+            {t.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -43,7 +79,7 @@ export default function Login() {
             className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-lg shadow-indigo-950/50 ring-1 ring-amber-300/40"
           />
           <div className="text-base font-bold leading-tight tracking-tight">
-            4-SON TEXNIKUM
+            {(selectedTechnikum?.name ?? '4-son Texnikum').toUpperCase()}
             <br />
             <span className="text-xs font-semibold uppercase tracking-widest text-indigo-300">
               Davomat nazorat tizimi
@@ -88,6 +124,9 @@ export default function Login() {
       </div>
 
       <div className="login-right flex flex-1 items-start justify-center bg-slate-50 px-4 py-0 lg:items-center lg:py-10">
+        {needsPick ? (
+          picker
+        ) : (
         <form
           onSubmit={submit}
           className="login-form relative z-10 -mt-8 w-full max-w-md space-y-5 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:mt-0"
@@ -98,6 +137,15 @@ export default function Login() {
               Hisobingiz elektron pochta va parolini kiriting
             </p>
           </div>
+
+          {availableTechnikums.length > 1 && selectedTechnikum && (
+            <div className="flex items-center justify-between rounded-xl bg-indigo-50 px-3.5 py-2.5 text-sm">
+              <span className="font-semibold text-indigo-900">{selectedTechnikum.name}</span>
+              <button type="button" onClick={change} className="text-xs font-semibold text-indigo-600 underline">
+                O&apos;zgartirish
+              </button>
+            </div>
+          )}
 
           <Field label="Elektron pochta">
             <Input
@@ -148,6 +196,7 @@ export default function Login() {
             </div>
           </div>
         </form>
+        )}
       </div>
     </div>
   );
