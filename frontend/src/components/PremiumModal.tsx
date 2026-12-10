@@ -157,7 +157,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({ isOpen, onClose, use
             }`}
           >
             <span className="absolute -top-2.5 right-2 rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold text-white">
-              5 oy tekin
+              4 oy tekin
             </span>
             <div className="text-sm font-semibold">Yillik</div>
             <div className="text-lg font-bold mt-1">80 000 so‘m</div>

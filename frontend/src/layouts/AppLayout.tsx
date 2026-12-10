@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
+import SubscriptionBadge from '../components/SubscriptionBadge';
 import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import { dutyService, todayTashkent, type DutyRow } from '../services/dutyService';
@@ -165,6 +166,7 @@ export default function AppLayout() {
                   ))}
                 </select>
               )}
+              <SubscriptionBadge />
               <div className="text-right">
                 <div className="text-sm font-semibold leading-tight text-slate-900">{user.full_name}</div>
               </div>

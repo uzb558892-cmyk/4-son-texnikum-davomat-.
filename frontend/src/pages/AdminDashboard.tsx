@@ -1,5 +1,6 @@
 import { useAuth } from '../context/AuthContext';
 import { AdminPayments } from '../components/AdminPayments';
+import { PremiumGate } from '../components/PremiumGate';
 import DashboardView from './DashboardView';
 
 const OWNER_EMAILS = ['uzb558892@gmail.com'].map((v) => v.trim().toLowerCase());
@@ -15,7 +16,9 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <DashboardView title="Administrator paneli" showGroups={true} basePath="/admin" />
+      <PremiumGate featureName="Bosh sahifa" userId={user?.id} userEmail={user?.email}>
+        <DashboardView title="Administrator paneli" showGroups={true} basePath="/admin" />
+      </PremiumGate>
       {isOwner && (
         <div className="px-4 sm:px-6 pb-4">
           <AdminPayments />
