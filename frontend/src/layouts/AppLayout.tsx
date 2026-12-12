@@ -9,7 +9,7 @@ import { dutyService, todayTashkent, type DutyRow } from '../services/dutyServic
 import { APP_NAME, ROLE_LABEL } from '../utils/constants';
 import { cx } from '../utils/format';
 import type { Role } from '../types';
-import { isOwner } from '../utils/owner';
+import { canUseAssistant } from '../utils/aiAccess';
 
 interface NavItem { to: string; label: string; short?: string; icon: string; roles: Role[] }
 
@@ -27,7 +27,7 @@ const NAV: NavItem[] = [
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'report', roles: [...ALL, 'davomatchi'] },
   { to: '/navbatchilar', label: 'Navbatchilar jadvali', icon: 'users', roles: ['admin', 'manaviyatchi', 'direktor'] },
   { to: '/foydalanuvchilar', label: 'Foydalanuvchilar', icon: 'users', roles: ['admin'] },
-  { to: '/ai-yordamchi', label: 'AI yordamchi', icon: 'report', roles: ['admin'] },
+  { to: '/ai-yordamchi', label: 'AI yordamchi', icon: 'report', roles: ['admin', 'direktor'] },
   { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings', roles: ALL }
 ];
 
@@ -53,7 +53,7 @@ export default function AppLayout() {
 
   const items = NAV.filter((n) => {
     if (!n.roles.includes(user.role)) return false;
-    if (n.to === '/ai-yordamchi') return isOwner(user);
+    if (n.to === '/ai-yordamchi') return canUseAssistant(user);
     if (n.to === '/davomat-belgilash' && user?.role !== 'admin' && user?.role !== 'davomatchi') return meOnDutyToday;
     return true;
   });

@@ -7,7 +7,7 @@ import Button from '../components/Button';
 import { askAssistant, buildPlan, runPlan, type AiAction, type ChatTurn, type PlanStep } from '../services/assistantService';
 import { readTable, type Table } from '../utils/readTable';
 import { cx, errorMessage } from '../utils/format';
-import { isOwner } from '../utils/owner';
+import { canUseAssistant } from '../utils/aiAccess';
 
 interface Plan { steps: PlanStep[]; actions: AiAction[]; command: string; orgId: string }
 // memo: AI'ga suhbat tarixi sifatida boradigan matn (bazadan topilgan ismlarsiz)
@@ -34,7 +34,7 @@ export default function Assistant() {
   // Texnikum almashsa, eski suhbat va reja bekor bo'ladi
   useEffect(() => { setMessages([]); setPending(null); }, [activeOrganizationId]);
 
-  if (!isOwner(user)) return <Navigate to="/" replace />;
+  if (!canUseAssistant(user)) return <Navigate to="/" replace />;
 
   const add = (m: Message) => setMessages((list) => [...list, m]);
 

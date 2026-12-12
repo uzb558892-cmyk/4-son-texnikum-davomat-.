@@ -86,6 +86,8 @@ export default function App() {
               </Route>
               <Route element={<ProtectedRoute roles={['admin']} />}>
                 <Route path="/foydalanuvchilar" element={<Users />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={['admin', 'direktor']} />}>
                 <Route path="/ai-yordamchi" element={<Assistant />} />
               </Route>
               <Route element={<ProtectedRoute roles={['group_leader']} />}>
