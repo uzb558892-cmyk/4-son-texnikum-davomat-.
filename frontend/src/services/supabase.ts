@@ -8,7 +8,6 @@ export type Technikum = {
 };
 
 // 'database': a = hozirgi baza, b = yangi (ikkinchi) baza.
-// Qaysi texnikum qaysi bazada ekanini shu yerda o'zgartirasiz.
 export const TECHNIKUMS: Technikum[] = [
   { id: '4', name: '4-son Texnikum', organizationId: '803f4384-0390-46f2-99a1-31758887cdb6', database: 'a' },
   { id: '3', name: '3-son Texnikum', organizationId: 'c394c3ce-82a1-4afb-83e7-d8932e1d460f', database: 'a' },
@@ -29,15 +28,41 @@ const DATABASES = {
 
 const STORAGE_KEY = 'selected_technikum';
 
-// Faqat bazasi sozlangan texnikumlar ko'rsatiladi.
 export const availableTechnikums: Technikum[] = TECHNIKUMS
   .filter((t) => DATABASES[t.database].url && DATABASES[t.database].anonKey)
   .sort((x, y) => Number(x.id) - Number(y.id));
 
+function fromUrl(): string | null {
+  try { return new URLSearchParams(window.location.search).get('t'); } catch { return null; }
+}
+
+function fromStorage(): string | null {
+  try { const v = localStorage.getItem(STORAGE_KEY); if (v) return v; } catch { /* ignore */ }
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)selected_technikum=([^;]+)/);
+    if (m) return decodeURIComponent(m[1]);
+  } catch { /* ignore */ }
+  try { if (window.name.startsWith('tk:')) return window.name.slice(3); } catch { /* ignore */ }
+  return null;
+}
+
+function persist(id: string): void {
+  try { localStorage.setItem(STORAGE_KEY, id); } catch { /* ignore */ }
+  try { document.cookie = `${STORAGE_KEY}=${encodeURIComponent(id)}; path=/; max-age=31536000; SameSite=Lax`; } catch { /* ignore */ }
+  try { window.name = `tk:${id}`; } catch { /* ignore */ }
+}
+
+function forget(): void {
+  try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+  try { document.cookie = `${STORAGE_KEY}=; path=/; max-age=0; SameSite=Lax`; } catch { /* ignore */ }
+  try { if (window.name.startsWith('tk:')) window.name = ''; } catch { /* ignore */ }
+}
+
 function readChoice(): Technikum | null {
-  let id: string | null = null;
-  try { id = localStorage.getItem(STORAGE_KEY); } catch { /* ignore */ }
-  const saved = availableTechnikums.find((t) => t.id === id);
+  const urlId = fromUrl();
+  const urlPick = availableTechnikums.find((t) => t.id === urlId);
+  if (urlPick) { persist(urlPick.id); return urlPick; }
+  const saved = availableTechnikums.find((t) => t.id === fromStorage());
   if (saved) return saved;
   return availableTechnikums.length === 1 ? availableTechnikums[0] : null;
 }
@@ -45,13 +70,13 @@ function readChoice(): Technikum | null {
 export const selectedTechnikum: Technikum | null = readChoice();
 
 export function selectTechnikum(id: string): void {
-  try { localStorage.setItem(STORAGE_KEY, id); } catch { /* ignore */ }
-  window.location.reload();
+  persist(id);
+  window.location.href = `/?t=${encodeURIComponent(id)}`;
 }
 
 export function clearTechnikum(): void {
-  try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
-  window.location.reload();
+  forget();
+  window.location.href = '/';
 }
 
 const config = selectedTechnikum ? DATABASES[selectedTechnikum.database] : null;
