@@ -1,5 +1,6 @@
 import { useAuth } from '../context/AuthContext';
 import { AdminPayments } from '../components/AdminPayments';
+import { AdminSubscriptions } from '../components/AdminSubscriptions';
 import { PremiumGate } from '../components/PremiumGate';
 import DashboardView from './DashboardView';
 
@@ -21,7 +22,7 @@ export default function AdminDashboard() {
       </PremiumGate>
       {isOwner && (
         <div className="px-4 sm:px-6 pb-4">
-          <AdminPayments />
+          <><AdminPayments /><AdminSubscriptions /></>
         </div>
       )}
     </div>
