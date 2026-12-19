@@ -23,6 +23,7 @@ const Assistant = lazy(() => import('./pages/Assistant'));
 const Settings = lazy(() => import('./pages/Settings'));
 const ParentPage = lazy(() => import('./pages/ParentPage'));
 const DutySchedule = lazy(() => import('./pages/DutySchedule'));
+const Statistika = lazy(() => import('./pages/Statistika'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfUse = lazy(() => import('./pages/TermsOfUse'));
 
@@ -85,6 +86,7 @@ export default function App() {
               <Route element={<ProtectedRoute roles={['admin', 'manaviyatchi', 'direktor']} />}>
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/navbatchilar" element={<DutySchedule />} />
+                <Route path="/statistika" element={<Statistika />} />
               </Route>
               <Route element={<ProtectedRoute roles={['admin']} />}>
                 <Route path="/foydalanuvchilar" element={<Users />} />

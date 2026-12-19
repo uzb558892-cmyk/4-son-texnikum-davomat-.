@@ -22,7 +22,8 @@ const NAV: NavItem[] = [
   { to: '/davomat-belgilash', label: 'Davomat belgilash', short: 'Belgilash', icon: 'check', roles: ['admin', 'navbatchi', 'group_leader', 'davomatchi'] },
   { to: '/guruhlar', label: 'Guruhlar', icon: 'groups', roles: [...ALL, 'davomatchi'] },
   { to: '/oquvchilar', label: "O'quvchilar", icon: 'student', roles: [...ALL, 'davomatchi'] },
-  { to: '/davomat', label: 'Davomat', icon: 'check', roles: [...ALL, 'davomatchi'] },
+  { to: '/davomat', label: 'Davomat', icon: 'check', roles: [...ALL.filter((r) => r !== 'manaviyatchi'), 'davomatchi'] },
+  { to: '/statistika', label: 'Statistika', icon: 'report', roles: ['manaviyatchi'] },
   { to: '/ogohlantirishlar', label: 'Ogohlantirishlar', short: 'Xatlar', icon: 'alert', roles: [...ALL, 'davomatchi'] },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'report', roles: [...ALL, 'davomatchi'] },
   { to: '/navbatchilar', label: 'Navbatchilar jadvali', icon: 'users', roles: ['admin', 'manaviyatchi', 'direktor'] },
@@ -31,7 +32,7 @@ const NAV: NavItem[] = [
   { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings', roles: ALL }
 ];
 
-const BOTTOM = ['/admin', '/davomat', '/oquvchilar', '/ogohlantirishlar'];
+const BOTTOM = ['/admin', '/davomat', '/statistika', '/oquvchilar', '/ogohlantirishlar'];
 
 export default function AppLayout() {
   const { user, signOut } = useAuth();
