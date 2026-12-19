@@ -1,3 +1,4 @@
+import LoginLinkButton from '../components/LoginLinkButton';
 import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useOrganization } from '../context/OrganizationContext';
@@ -446,6 +447,7 @@ export default function Users() {
             <Field label="Rol">
               <Input value={ROLE_LABEL[edit.role]} disabled />
             </Field>
+            {(edit.role === 'manaviyatchi' || edit.role === 'navbatchi') && <LoginLinkButton userId={edit.id} />}
             {edit.role === 'group_leader' ? (
               groupSelect(edit.group_id, (v) => setEdit({ ...edit, group_id: v }))
             ) : (

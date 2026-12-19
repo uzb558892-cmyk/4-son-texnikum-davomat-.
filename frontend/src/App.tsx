@@ -9,6 +9,7 @@ import { OrganizationProvider } from './context/OrganizationContext';
 import type { Role } from './types';
 
 const Login = lazy(() => import('./pages/Login'));
+const KirishHavola = lazy(() => import('./pages/KirishHavola'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const LeaderDashboard = lazy(() => import('./pages/LeaderDashboard'));
 const Groups = lazy(() => import('./pages/Groups'));
@@ -65,6 +66,7 @@ export default function App() {
       <Suspense fallback={<Splash />}>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/kirish-havola" element={<KirishHavola />} />
           <Route path="/ota-ona" element={<ParentPage />} />
           <Route path="/maxfiylik-siyosati" element={<PrivacyPolicy />} />
           <Route path="/foydalanish-shartlari" element={<TermsOfUse />} />
