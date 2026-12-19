@@ -76,9 +76,11 @@ export default function Warnings() {
           <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setDetail(w)}>
             Batafsil
           </Button>
+          {user?.role !== 'manaviyatchi' && (
           <Button variant="secondary" className="px-3 py-1 text-xs" onClick={() => setLetter(w)}>
             Xat tayyorlash
           </Button>
+          )}
         </div>
       )
     }
@@ -148,6 +150,7 @@ export default function Warnings() {
             <Button variant="secondary" onClick={() => setDetail(null)}>
               Yopish
             </Button>
+            {user?.role !== 'manaviyatchi' && (
             <Button
               onClick={() => {
                 const target = detail;
@@ -157,6 +160,7 @@ export default function Warnings() {
             >
               Xat tayyorlash
             </Button>
+            )}
           </div>
         </Modal>
       )}
