@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { db } from '../services/supabase';
 
-// Bir martalik havola: kodni sayt o'zi (JavaScript bilan) tekshiradi.
+// Havola ochilganda kodni sayt o'zi (JavaScript bilan) tekshiradi.
 export default function KirishHavola() {
   const [msg, setMsg] = useState('Kirilmoqda...');
   const [failed, setFailed] = useState(false);
@@ -12,23 +12,31 @@ export default function KirishHavola() {
     started.current = true;
     const params = new URLSearchParams(window.location.search);
     const k = params.get('k');
+    const p = params.get('p');
     const t = params.get('t');
-    // Kodni manzil satridan olib tashlaymiz
+    // Maxfiy kodni manzil satridan olib tashlaymiz
     window.history.replaceState(null, '', '/kirish-havola' + (t ? `?t=${encodeURIComponent(t)}` : ''));
-    if (!k) {
+    if (!k && !p) {
       setFailed(true);
       setMsg("Havola noto'g'ri.");
       return;
     }
     (async () => {
       try {
+        let tokenHash = k;
+        if (p) {
+          const { data, error } = await db().functions.invoke('use-login-link', { body: { token: p } });
+          if (error) throw error;
+          tokenHash = (data as { token_hash?: string } | null)?.token_hash ?? null;
+        }
+        if (!tokenHash) throw new Error('kod yoq');
         try { localStorage.removeItem('cached_user_profile_v2'); } catch { /* ignore */ }
-        const { error } = await db().auth.verifyOtp({ token_hash: k, type: 'magiclink' });
-        if (error) throw error;
+        const { error: vErr } = await db().auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
+        if (vErr) throw vErr;
         window.location.replace('/');
       } catch {
         setFailed(true);
-        setMsg("Havola eskirgan yoki allaqachon ishlatilgan. Administratordan yangisini so'rang.");
+        setMsg("Havola yaroqsiz, bekor qilingan yoki eskirgan. Administratordan yangisini so'rang.");
       }
     })();
   }, []);
