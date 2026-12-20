@@ -312,3 +312,113 @@ body main a:not([class*="bg-"]):hover { color: var(--w-700); }
 @media (prefers-reduced-motion: reduce) {
   .winter-banner .wb-stars circle { animation: none; opacity: 0.8; }
 }
+
+/* ===== PREMIUM CAMPUS UI REFRESH ===== */
+:root {
+  --campus-ink: #0b2a3d;
+  --campus-blue: #104e6f;
+  --campus-cyan: #1e7ea0;
+  --campus-gold: #d4a94a;
+  --campus-line: rgba(16, 78, 111, .12);
+  --campus-shadow: 0 12px 34px rgba(11, 42, 61, .09);
+}
+
+body { color: var(--campus-ink); }
+body .app-layout { min-height: 100dvh; background: transparent; }
+body .app-sidebar { width: 272px; padding: 12px 0 12px 12px; }
+body .app-sidebar-inner {
+  overflow: hidden;
+  border: 1px solid rgba(212,169,74,.28);
+  border-radius: 24px;
+  background:
+    radial-gradient(90% 42% at 50% 0%, rgba(77,182,214,.18), transparent 72%),
+    linear-gradient(165deg,#092638 0%,#104e6f 54%,#0b2a3d 100%);
+  box-shadow: 0 18px 42px rgba(11,42,61,.2), inset 0 1px 0 rgba(255,255,255,.08);
+}
+body .app-sidebar-inner > div:first-child { padding: 22px 18px; border-bottom-color: rgba(212,169,74,.2); }
+body .app-sidebar-inner > div:first-child img { width: 48px; height: 48px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+body .app-sidebar-inner ul { padding: 10px 12px 14px; }
+body .app-sidebar-inner ul a { min-height: 45px; border: 1px solid transparent; border-radius: 13px; letter-spacing: .005em; }
+body .app-sidebar-inner ul a[aria-current="page"] {
+  background: linear-gradient(105deg,rgba(77,182,214,.27),rgba(212,169,74,.13));
+  border-color: rgba(212,169,74,.34);
+  box-shadow: inset 3px 0 0 var(--campus-gold), 0 7px 18px rgba(0,0,0,.12);
+}
+body .app-sidebar-inner ul a:not([aria-current="page"]):hover { background: rgba(255,255,255,.09); }
+body .app-sidebar-inner > div:last-child { margin: 0 10px; padding: 14px 2px 4px; border-top-color: rgba(212,169,74,.2); }
+body .app-sidebar-inner > div:last-child > div { background: rgba(255,255,255,.075); border: 1px solid rgba(255,255,255,.09); }
+body .app-topbar {
+  min-height: 68px;
+  margin: 12px 16px 0;
+  padding-left: 22px; padding-right: 22px;
+  border: 1px solid rgba(255,255,255,.92);
+  border-radius: 19px;
+  background: rgba(255,255,255,.82);
+  box-shadow: 0 8px 24px rgba(11,42,61,.07);
+}
+body .app-topbar::after { left: 18px; right: 18px; }
+body .app-main { padding-top: 22px; }
+body .app-main > div:first-child { max-width: 1500px; }
+body .app-main footer { color: #668094; border-color: rgba(16,78,111,.12); }
+body .app-main .page-header { min-height: 88px; padding: 20px 24px; border-radius: 20px; }
+body .app-main .page-header h1 { font-size: clamp(1.25rem,2vw,1.65rem); letter-spacing: -.035em; }
+body .app-main .stat-card {
+  min-height: 126px;
+  padding: 19px;
+  border-radius: 20px;
+  border-color: rgba(255,255,255,.96);
+  box-shadow: 0 10px 26px rgba(11,42,61,.075), inset 0 1px 0 rgba(255,255,255,.95);
+}
+body .app-main .stat-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px rgba(11,42,61,.13); }
+body .app-main .stat-card .tabular-nums { font-size: clamp(1.65rem,2.2vw,2rem); letter-spacing: -.045em; }
+body .app-main .stat-card [class*="h-11"] { width: 46px; height: 46px; border-radius: 15px; }
+body .app-main .card, body .app-main .data-table { border-radius: 20px; }
+body .app-main .data-table { overflow: hidden; border-color: rgba(255,255,255,.95); box-shadow: var(--campus-shadow); }
+body .app-main .data-table thead th { padding-top: 14px; padding-bottom: 14px; font-size: 11px; letter-spacing: .055em; text-transform: uppercase; }
+body .app-main .data-table tbody td { padding-top: 13px; padding-bottom: 13px; }
+body .app-main h2 { letter-spacing: -.025em; }
+body .app-main button, body .app-main a { -webkit-tap-highlight-color: transparent; }
+body .app-main button:not([disabled]):focus-visible, body .app-main a:focus-visible { outline: 3px solid rgba(77,182,214,.55); outline-offset: 3px; }
+body .login-page { min-height: 100dvh; }
+body .login-hero {
+  isolation: isolate;
+  background-image:
+    radial-gradient(70% 50% at 88% 10%,rgba(77,182,214,.28),transparent 72%),
+    radial-gradient(50% 42% at 8% 88%,rgba(212,169,74,.16),transparent 72%),
+    linear-gradient(145deg,#082638 0%,#104e6f 55%,#0b2a3d 100%);
+}
+body .login-hero > div:first-child img { border-radius: 17px; }
+body .login-story h2 { max-width: 560px; text-wrap: balance; }
+body .login-story li { line-height: 1.5; }
+body .login-right { align-items: center; padding: 28px 20px; }
+body .login-form { width: min(100%, 460px); padding: clamp(22px,3vw,36px); border-radius: 26px; box-shadow: 0 24px 65px rgba(11,42,61,.16), inset 0 1px 0 #fff; }
+body .login-form h1 { font-size: clamp(1.55rem,3vw,2rem); letter-spacing: -.04em; }
+body .login-form button[type="submit"] { min-height: 48px; border-radius: 14px; font-weight: 750; letter-spacing: .01em; }
+body .app-mobile-nav { border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(11,42,61,.1); }
+body .app-mobile-nav a[aria-current="page"] { position: relative; }
+body .app-mobile-nav a[aria-current="page"]::before { content:""; position:absolute; top:0; width:24px; height:3px; border-radius:0 0 4px 4px; background:var(--campus-gold); }
+
+@media (min-width: 1024px) {
+  body .app-main { padding-left: 28px; padding-right: 28px; }
+  body .app-main > div:first-child { padding-top: 2px; }
+}
+@media (max-width: 1023px) {
+  body .app-sidebar { padding: 0; }
+  body .app-sidebar-inner { border-radius: 0 22px 22px 0; }
+  body .app-topbar { margin: 8px 10px 0; min-height: 60px; border-radius: 16px; padding-left: 14px; padding-right: 14px; }
+  body .app-main { padding: 16px 14px 100px; }
+}
+@media (max-width: 640px) {
+  body .login-hero { min-height: 270px; padding: 22px 20px 40px; }
+  body .login-story { margin-top: 22px; margin-bottom: 0; }
+  body .login-story ul { display: none; }
+  body .login-story h2 { max-width: 340px; font-size: 1.55rem; }
+  body .login-right { padding: 0 14px 24px; align-items: flex-start; }
+  body .login-form { margin-top: -22px; padding: 22px 20px; border-radius: 22px; }
+  body .app-main .stat-card { min-height: 112px; padding: 15px; }
+  body .app-main .page-header { padding: 16px; }
+  body .app-topbar { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .app-main .stat-card:hover { transform: none; }
+}

@@ -68,7 +68,7 @@ export default function Login() {
 
   return (
     <div className="login-page grid min-h-screen grid-rows-[auto_1fr] bg-slate-50 lg:grid-cols-2 lg:grid-rows-1">
-      <div className="login-hero relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-900 px-6 pb-16 pt-10 text-white lg:p-14">
+      <div className="login-hero relative flex min-h-[260px] flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-900 px-6 pb-12 pt-7 text-white sm:min-h-[300px] lg:min-h-screen lg:p-14">
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-indigo-500/25 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-sky-500/15 blur-3xl" aria-hidden />
 
@@ -87,16 +87,16 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="relative my-10 hidden lg:block">
+        <div className="login-story relative my-7 lg:my-10">
           <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-indigo-200 ring-1 ring-white/15">
             Yagona boshqaruv va tahlil
           </span>
-          <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-white">
+          <h2 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl">
             O&apos;quvchilar davomati
             <br />
             bir joyda, aniq va tezkor
           </h2>
-          <ul className="mt-7 space-y-3.5 text-sm text-indigo-100/95">
+          <ul className="mt-5 space-y-2.5 text-xs text-indigo-100/95 sm:text-sm lg:mt-7 lg:space-y-3.5">
             <li className="flex items-center gap-3">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
                 <Icon name="check" className="h-4 w-4" />

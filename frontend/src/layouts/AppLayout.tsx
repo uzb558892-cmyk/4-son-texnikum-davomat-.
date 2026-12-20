@@ -68,7 +68,7 @@ export default function AppLayout() {
     .join('');
 
   const sidebar = (
-    <nav className="flex h-full flex-col bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-900 text-indigo-100 select-none">
+    <nav className="app-sidebar-inner flex h-full flex-col bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-900 text-indigo-100 select-none">
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
         <img
           src="/logo.png"
@@ -129,19 +129,19 @@ export default function AppLayout() {
   );
 
   return (
-    <div className="flex h-full flex-col bg-slate-50">
+    <div className="app-layout flex h-full flex-col bg-slate-50">
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 lg:block">{sidebar}</aside>
+        <aside className="app-sidebar hidden w-64 shrink-0 lg:block">{sidebar}</aside>
 
         {open && (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 animate-fadeIn bg-slate-950/60 backdrop-blur-[1px]" onClick={() => setOpen(false)} />
-            <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-fadeIn shadow-2xl">{sidebar}</aside>
+            <aside className="app-sidebar app-sidebar-drawer absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-fadeIn shadow-2xl">{sidebar}</aside>
           </div>
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/85 bg-white/95 px-4 py-3 shadow-2xs backdrop-blur-md sm:px-6">
+          <header className="app-topbar sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/85 bg-white/95 px-4 py-3 shadow-2xs backdrop-blur-md sm:px-6">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
                 src="/logo.png"
@@ -177,7 +177,7 @@ export default function AppLayout() {
             </div>
           </header>
 
-          <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-24 lg:pb-8">
+          <main className="app-main min-h-0 flex-1 overflow-y-auto px-4 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-24 lg:pb-8">
             <div className="mx-auto max-w-[1440px]">
               <Outlet />
             </div>
