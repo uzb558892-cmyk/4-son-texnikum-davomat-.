@@ -201,7 +201,7 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
       const imported = current.publicKeyAlgorithm === -7
         ? await crypto.subtle.importKey('spki', keyData, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
         : await crypto.subtle.importKey('spki', keyData, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-      const signed = new Uint8Array(response.authenticatorData.byteLength + response.clientDataJSON.byteLength);
+      const signed = new Uint8Array(response.authenticatorData.byteLength + 32);
       signed.set(new Uint8Array(response.authenticatorData), 0);
       signed.set(new Uint8Array(await crypto.subtle.digest('SHA-256', response.clientDataJSON)), response.authenticatorData.byteLength);
       const signature = current.publicKeyAlgorithm === -7 ? derToRaw(response.signature) : response.signature;

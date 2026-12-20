@@ -36,4 +36,5 @@ function start() {
   );
 }
 
-loadThemeCss(theme).catch(() => undefined).then(start);
+loadThemeCss(theme).catch(() => undefined);
+start();
