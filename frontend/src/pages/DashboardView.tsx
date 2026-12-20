@@ -401,7 +401,59 @@ export default function DashboardView({
 
       {d && (
         <>
-          <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="mb-6 overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-[#103c57] via-[#14536b] to-[#087f83] p-5 text-white shadow-xl sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-5">
+              <div className="min-w-0 flex-1">
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-100">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-300" />
+                  BUGUNGI DAVOMAT
+                </div>
+                <h2 className="text-xl font-black tracking-tight text-white sm:text-2xl">
+                  Davomat nazorati
+                </h2>
+                <p className="mt-1 text-sm text-sky-100">
+                  {formatDate(today)} · {resolvedTitle}
+                </p>
+                <div className="mt-5 flex flex-wrap gap-5">
+                  <div>
+                    <div className="text-2xl font-black">{displayTotals.present}</div>
+                    <div className="text-xs text-emerald-200">Kelganlar</div>
+                  </div>
+                  <div>
+                    <div className="text-2xl font-black">{displayTotals.excused + displayTotals.unexcused + displayTotals.skipped}</div>
+                    <div className="text-xs text-amber-200">Kelmaganlar</div>
+                  </div>
+                  <div>
+                    <div className="text-2xl font-black">{markedToday}</div>
+                    <div className="text-xs text-sky-200">Jami belgilangan</div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div
+                  className="flex h-28 w-28 shrink-0 items-center justify-center rounded-full p-2 shadow-lg sm:h-32 sm:w-32"
+                  style={{ background: `conic-gradient(#6ee7b7 ${todayRate}%, rgba(255,255,255,.18) 0)` }}
+                >
+                  <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-[#124b62]">
+                    <span className="text-3xl font-black">{todayRate}%</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-100">Qatnashish</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="mt-6 h-2 overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-300 to-cyan-200 transition-all duration-700"
+                style={{ width: `${todayRate}%` }}
+              />
+            </div>
+            <div className="mt-2 flex justify-between text-[11px] text-sky-100">
+              <span>Davomat ko‘rsatkichi</span>
+              <span>{todayRate}%</span>
+            </div>
+          </section>
+
+          <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {canShowGroups && (
               <Link to="/guruhlar" className="block transition-transform hover:scale-[1.01]">
                 <StatCard
