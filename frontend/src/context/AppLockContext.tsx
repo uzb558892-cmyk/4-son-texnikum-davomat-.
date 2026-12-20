@@ -208,7 +208,10 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
       const valid = await crypto.subtle.verify(current.publicKeyAlgorithm === -7 ? { name: 'ECDSA', hash: 'SHA-256' } : { name: 'RSASSA-PKCS1-v1_5' }, imported, new Uint8Array(signature).buffer, new Uint8Array(signed).buffer);
       if (!valid) return false;
       update({ ...current, failedAttempts: 0, lockedUntil: 0 }); lastActivity.current = Date.now(); setLocked(false); return true;
-    } catch { return false; }
+    } catch (error) {
+      console.error('[AppLock] Biometric verification error:', error);
+      return false;
+    }
   }, [canUseBiometrics, update]);
 
   const setBiometric = useCallback(async (value: boolean) => {

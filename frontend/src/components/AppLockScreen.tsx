@@ -17,11 +17,21 @@ export default function AppLockScreen() {
     } finally { setBusy(false); }
   }
   async function biometric() {
-    setBusy(true); setMessage('');
-    const ok = await lock.unlockBiometric();
-    if (!ok) setMessage('Biometrik tasdiqlash amalga oshmadi. Kod orqali kirishingiz mumkin.');
-    setBusy(false);
+    setBusy(true);
+    setMessage('');
+    try {
+      const ok = await lock.unlockBiometric();
+      if (!ok) {
+        setMessage('Biometrik tekshiruv rad etildi. Qayta urinib ko‘ring yoki PIN kiriting.');
+      }
+    } catch (error) {
+      console.error('Biometric error:', error);
+      setMessage(error instanceof Error ? error.message : 'Biometrik xatolik yuz berdi.');
+    } finally {
+      setBusy(false);
+    }
   }
+
   return (
     <div className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-slate-950 px-5 py-8 text-white">
       <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-slate-900 p-7 text-center shadow-2xl">
