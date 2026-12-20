@@ -55,6 +55,44 @@ const tools = [
     { page: { type: "STRING", enum: ["dashboard", "groups", "students", "attendance", "quick_attendance", "warnings", "reports", "duty", "users", "settings"] } }, ["page"]),
 ];
 
+// ===== BIR NECHTA GEMINI KALITNI NAVBAT BILAN ISHLATISH =====
+// GEMINI_API_KEY_1, GEMINI_API_KEY_2, GEMINI_API_KEY_3, GEMINI_API_KEY_4 (yoki eski GEMINI_API_KEY) dan
+// mavjud bo'lganlarini ro'yxatga yig'amiz.
+function getApiKeys(): string[] {
+  const keys: string[] = [];
+  for (const n of [1, 2, 3, 4, 5]) {
+    const k = Deno.env.get(`GEMINI_API_KEY_${n}`);
+    if (k) keys.push(k);
+  }
+  const legacy = Deno.env.get("GEMINI_API_KEY");
+  if (legacy && !keys.includes(legacy)) keys.push(legacy);
+  return keys;
+}
+
+async function callGeminiWithFallback(
+  model: string,
+  keys: string[],
+  payload: unknown
+): Promise<{ res: Response; usedIndex: number } | { allFailed: true; lastStatus: number }> {
+  let lastStatus = 500;
+  for (let i = 0; i < keys.length; i++) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": keys[i] },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) return { res, usedIndex: i };
+    lastStatus = res.status;
+    // Faqat "limit tugadi" (429) yoki kalit yaroqsiz (403) bo'lsa keyingi kalitga o'tamiz.
+    // Boshqa xatolar (masalan 400 - noto'g'ri so'rov) uchun qayta urinish foydasiz.
+    if (res.status !== 429 && res.status !== 403) {
+      return { res, usedIndex: i };
+    }
+    console.error(`Gemini kalit #${i + 1} ishlamadi (${res.status}), keyingisiga o'tilmoqda...`);
+  }
+  return { allFailed: true, lastStatus };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "Faqat POST" });
@@ -68,8 +106,8 @@ Deno.serve(async (req) => {
   const { data: allowed, error } = await sb.rpc("is_super_admin");
   if (error || allowed !== true) return json(403, { error: "Ruxsat yo'q" });
 
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return json(500, { error: "GEMINI_API_KEY Supabase sozlamasiga kiritilmagan" });
+  const keys = getApiKeys();
+  if (keys.length === 0) return json(500, { error: "Hech qanday GEMINI_API_KEY_* Supabase sozlamasiga kiritilmagan" });
 
   const body = await req.json().catch(() => null);
   const message = String(body?.message ?? "").trim();
@@ -95,15 +133,17 @@ Deno.serve(async (req) => {
   while (history.length && history[0].role !== "user") history.shift();
 
   const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: [...history, { role: "user", parts: [{ text: message }] }],
-      tools: [{ functionDeclarations: tools }],
-    }),
-  });
+  const payload = {
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [...history, { role: "user", parts: [{ text: message }] }],
+    tools: [{ functionDeclarations: tools }],
+  };
+
+  const outcome = await callGeminiWithFallback(model, keys, payload);
+  if ("allFailed" in outcome) {
+    return json(502, { error: "Barcha Gemini kalitlar limiti tugadi, birozdan keyin urinib ko'ring" });
+  }
+  const { res } = outcome;
   if (!res.ok) {
     console.error("Gemini", res.status, (await res.text()).slice(0, 500));
     return json(502, {

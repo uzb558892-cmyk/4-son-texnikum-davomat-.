@@ -7,6 +7,7 @@ import { Field, Input } from '../components/Fields';
 import Button from '../components/Button';
 import { ROLE_LABEL } from '../utils/constants';
 import { errorMessage } from '../utils/format';
+import AppLockSettings from '../components/AppLockSettings';
 
 export default function Settings() {
   const { user } = useAuth();
@@ -106,6 +107,7 @@ export default function Settings() {
           </div>
         </form>
       </div>
+      <AppLockSettings />
       {user?.can_set_theme && <ThemePicker />}
     </>
   );

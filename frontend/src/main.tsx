@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
+import { AppLockProvider } from './context/AppLockContext';
+import AppLockScreen from './components/AppLockScreen';
 import SnowCanvas from './components/SnowCanvas';
 import SeasonCanvas from './components/SeasonCanvas';
 import ThemeSync from './components/ThemeSync';
@@ -23,8 +25,11 @@ function start() {
       {(theme === 'spring' || theme === 'autumn') && <SeasonCanvas kind={theme} />}
       <BrowserRouter>
         <AuthProvider>
-          <ThemeSync />
-          <App />
+          <AppLockProvider>
+            <ThemeSync />
+            <App />
+            <AppLockScreen />
+          </AppLockProvider>
         </AuthProvider>
       </BrowserRouter>
     </StrictMode>
