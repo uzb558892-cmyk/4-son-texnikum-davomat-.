@@ -23,7 +23,7 @@ async function loadGroups(orgId: string): Promise<GroupRef[]> {
 
 async function loadStudents(groupId: string | null) {
   if (!groupId) return [];
-  const { data, error } = await db().from('students').select('id, full_name, is_active').eq('group_id', groupId);
+  const { data, error } = await db().from('students').select('id, full_name, is_active').eq('group_id', groupId).eq('is_active', true);
   if (error) throw error;
   return (data ?? []) as { id: string; full_name: string; is_active: boolean }[];
 }
