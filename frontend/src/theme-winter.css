@@ -422,3 +422,192 @@ body .app-mobile-nav a[aria-current="page"]::before { content:""; position:absol
 @media (prefers-reduced-motion: reduce) {
   body .app-main .stat-card:hover { transform: none; }
 }
+
+/* ===== 4-SON TEXNIKUM: DASHBOARD PREMIUM REDESIGN ===== */
+
+body .app-main .winter-banner {
+  min-height: 170px;
+  border: 1px solid rgba(212,169,74,.45);
+  border-radius: 24px;
+  box-shadow: 0 18px 42px rgba(11,42,61,.22);
+  isolation: isolate;
+}
+
+body .app-main .winter-banner > div.relative.z-10 {
+  min-height: 170px;
+  align-items: center;
+  padding: 28px 32px;
+}
+
+body .app-main .winter-banner img {
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  border: 2px solid rgba(240,217,140,.75);
+  box-shadow: 0 10px 28px rgba(0,0,0,.28);
+}
+
+body .app-main .winter-banner h1 {
+  font-size: clamp(22px,3vw,32px);
+  letter-spacing: -.045em;
+  text-shadow: 0 3px 14px rgba(0,0,0,.28);
+}
+
+body .app-main .winter-banner p {
+  color: #e2f5ff;
+  font-size: 14px;
+}
+
+body .app-main .card {
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgba(11,42,61,.085);
+}
+
+body .app-main .card article {
+  border-radius: 17px;
+  padding: 17px;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+body .app-main .card article:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(11,42,61,.09);
+}
+
+body .app-main .stat-card {
+  position: relative;
+  min-height: 138px;
+  padding: 21px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(77,182,214,.15), transparent 45%),
+    linear-gradient(145deg, rgba(255,255,255,.98), rgba(230,248,255,.88));
+  border: 1px solid rgba(255,255,255,.98);
+  box-shadow: 0 12px 30px rgba(11,42,61,.09);
+}
+
+body .app-main .stat-card::after {
+  content: "";
+  position: absolute;
+  right: 17px;
+  bottom: 15px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(30,126,160,.09);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+body .app-main .stat-card .tabular-nums {
+  font-size: clamp(27px,3vw,36px);
+  font-weight: 900;
+  letter-spacing: -.055em;
+}
+
+body .app-main .stat-card .text-sm {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+body .app-main .stat-card [class*="h-11"] {
+  width: 49px;
+  height: 49px;
+  border-radius: 16px;
+  box-shadow: 0 7px 16px rgba(11,42,61,.16);
+}
+
+body .app-main .data-table {
+  border-radius: 22px;
+  box-shadow: 0 15px 38px rgba(11,42,61,.10);
+}
+
+body .app-main .data-table thead th {
+  padding: 16px 14px;
+  font-size: 10px;
+  letter-spacing: .07em;
+}
+
+body .app-main .data-table tbody td {
+  padding: 14px;
+  font-size: 13px;
+}
+
+body .app-main .data-table tbody tr {
+  transition: background .18s ease;
+}
+
+body .app-main .data-table tbody tr:hover {
+  background: rgba(77,182,214,.13);
+}
+
+body .app-main h2 {
+  font-size: 17px;
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+
+body .app-main .page-header {
+  border-left: 4px solid var(--w-gold);
+  box-shadow: 0 10px 28px rgba(11,42,61,.075);
+}
+
+@media (min-width: 768px) {
+  body .app-main .stat-card { min-height: 145px; }
+}
+
+@media (max-width: 640px) {
+  body .app-main .winter-banner {
+    min-height: 145px;
+    border-radius: 19px;
+  }
+
+  body .app-main .winter-banner > div.relative.z-10 {
+    min-height: 145px;
+    padding: 18px;
+    gap: 14px;
+  }
+
+  body .app-main .winter-banner img {
+    width: 57px;
+    height: 57px;
+    border-radius: 15px;
+  }
+
+  body .app-main .winter-banner h1 {
+    font-size: 19px;
+  }
+
+  body .app-main .winter-banner p {
+    font-size: 11px;
+  }
+
+  body .app-main .stat-card {
+    min-height: 116px;
+    padding: 15px;
+    border-radius: 18px;
+  }
+
+  body .app-main .stat-card .tabular-nums {
+    font-size: 26px;
+  }
+
+  body .app-main .stat-card [class*="h-11"] {
+    width: 39px;
+    height: 39px;
+  }
+
+  body .app-main .card {
+    border-radius: 18px;
+  }
+
+  body .app-main .data-table {
+    border-radius: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .app-main .card article,
+  body .app-main .data-table tbody tr {
+    transition: none;
+  }
+}
