@@ -80,6 +80,12 @@ export default function Attendance() {
     setMarks(Object.fromEntries((students.data ?? []).map((s) => [s.id, { status: 'present' as const }])));
   };
 
+  const clearMarks = () => {
+    if (!canEdit) return;
+    if (!window.confirm("Barcha belgilar tozalansinmi?")) return;
+    setMarks({});
+  };
+
   async function save() {
     if (!canEdit) return;
     const rows: AttendanceRecord[] = (students.data ?? []).filter((s) => marks[s.id]).map((s) => ({
@@ -147,6 +153,7 @@ export default function Attendance() {
         {canEdit && (
           <div className="ml-auto flex flex-wrap gap-2">
             {isAdmin && <Button variant="secondary" onClick={allPresent} disabled={!total}>Hammasi keldi</Button>}
+            {isAdmin && <Button variant="secondary" onClick={clearMarks} disabled={saving || marked === 0}>Tozalash</Button>}
             <Button onClick={save} disabled={saving || marked === 0}>{saving ? 'Saqlanmoqda...' : 'Saqlash'}</Button>
           </div>
         )}
@@ -158,18 +165,21 @@ export default function Attendance() {
           list.map((s, i) => {
             const m = marks[s.id];
             return (
-              <li key={s.id} className={cx('rounded-2xl border bg-white p-3.5 shadow-2xs transition-all duration-150 hover:shadow-sm', m ? 'border-slate-200/90 hover:border-indigo-200' : 'border-dashed border-slate-300 hover:border-indigo-300')}>
+              <li key={s.id} className={cx('rounded-2xl border bg-white p-3.5 shadow-2xs transition-all duration-150 hover:shadow-sm', m ? 'border-indigo-300 bg-indigo-50/70' : 'border-dashed border-amber-400 hover:border-amber-500')}>
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="tabular-nums w-6 text-right text-xs font-bold text-slate-400">{i + 1}</span>
                     <span className={cx('h-8 w-1 shrink-0 rounded-full transition-colors', m ? STATUS_META[m.status].dot : 'bg-slate-200')} />
-                    <span className="truncate text-sm font-semibold text-slate-900">{s.full_name}</span>
+                    <div className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-slate-900">{s.full_name}</span>
+                      <span className={cx('block text-xs font-semibold', m ? 'text-indigo-700' : 'text-amber-700')}>{m ? `✓ ${STATUS_META[m.status].label}` : 'Belgilanmagan'}</span>
+                    </div>
                   </div>
                   <div className={cx('grid grid-cols-2 gap-2', role === 'group_leader' ? 'sm:grid-cols-2' : 'sm:grid-cols-4')}>
                     {visibleStatuses.map((st) => (
                       <button key={st} onClick={() => set(s.id, st)} disabled={!canEdit} aria-pressed={m?.status === st}
-                        className={cx('rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60', m?.status === st ? STATUS_META[st].active : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/40 hover:text-slate-900')}>
-                        {STATUS_META[st].label}
+                        className={cx('rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60', m?.status === st ? cx(STATUS_META[st].active, 'ring-2 ring-slate-500 ring-offset-1 shadow-sm') : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/40 hover:text-slate-900')}>
+                        {m?.status === st ? '✓ ' : ''}{STATUS_META[st].label}
                       </button>
                     ))}
                   </div>
@@ -178,6 +188,11 @@ export default function Attendance() {
             );
           })}
       </ul>
+      {canEdit && !students.loading && list.length > 0 && (
+        <div className="mt-4 flex justify-end">
+          <Button onClick={save} disabled={saving || marked === 0}>{saving ? 'Saqlanmoqda...' : 'Saqlash'}</Button>
+        </div>
+      )}
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </>
     </PremiumGate>
