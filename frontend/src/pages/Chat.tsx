@@ -70,7 +70,7 @@ export default function Chat() {
       if (document.visibilityState === 'visible') {
         void loadMessages(true);
       }
-    }, 4000);
+    }, 1000);
 
     return () => {
       unsubscribe();
