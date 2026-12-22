@@ -25,7 +25,7 @@ import { cx, errorMessage } from '../utils/format';
 import type { Role } from '../types';
 
 const SWIPE_TRIGGER_PX = 52;
-const SWIPE_MAX_PX = 76;
+const SWIPE_MAX_PX = 72;
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
@@ -33,13 +33,7 @@ function formatTime(iso: string): string {
   return d.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatDay(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short' });
-}
-
-interface SwipeBubbleProps {
+interface BubbleProps {
   message: ChatMessage;
   mine: boolean;
   roleText: string;
@@ -56,7 +50,7 @@ interface SwipeBubbleProps {
   onDelete: (id: string) => void;
 }
 
-function SwipeBubble({
+function Bubble({
   message,
   mine,
   roleText,
@@ -71,7 +65,7 @@ function SwipeBubble({
   onStartEdit,
   onPinMessage,
   onDelete,
-}: SwipeBubbleProps) {
+}: BubbleProps) {
   const [offsetX, setOffsetX] = useState(0);
   const [swiping, setSwiping] = useState(false);
   const startXRef = useRef<number | null>(null);
@@ -81,7 +75,7 @@ function SwipeBubble({
   const buildReplyMeta = (): ReplyMeta => ({
     id: message.id,
     senderName: mine ? 'Siz' : message.sender_name,
-    snippet: makeSnippet(text, 110),
+    snippet: makeSnippet(text, 100),
   });
 
   function handleTouchStart(e: TouchEvent<HTMLDivElement>) {
@@ -116,24 +110,23 @@ function SwipeBubble({
     lockedHorizontalRef.current = null;
   }
 
-  const triggered = offsetX >= SWIPE_TRIGGER_PX;
-
   return (
-    <div id={`msg-${message.id}`} className={cx('relative flex flex-col select-none', mine ? 'items-end' : 'items-start')}>
+    <div
+      id={`msg-${message.id}`}
+      className={cx('relative flex flex-col select-none', mine ? 'items-end' : 'items-start')}
+    >
       <div
         className={cx(
-          'pointer-events-none absolute top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full transition-all duration-150',
-          mine ? 'right-[calc(88%+8px)] sm:right-[calc(70%+10px)]' : 'left-1',
-          offsetX > 8 ? 'opacity-100 scale-100' : 'opacity-0 scale-75',
-          triggered ? 'bg-[#2aabee] text-white' : 'bg-white/90 text-slate-600 shadow-2xs'
+          'pointer-events-none absolute top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full text-xs transition-opacity duration-150',
+          mine ? 'right-[calc(86%+8px)] sm:right-[calc(68%+10px)]' : 'left-1',
+          offsetX > 10 ? 'opacity-100 bg-[#2aabee] text-white' : 'opacity-0'
         )}
-        style={{ transform: `translateY(-50%) translateX(${Math.min(offsetX * 0.35, 24)}px)` }}
+        style={{ transform: `translateY(-50%) translateX(${Math.min(offsetX * 0.3, 18)}px)` }}
         aria-hidden
       >
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M9 17l-5-5 5-5M4 12h11a5 5 0 015 5v1" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        ↩
       </div>
+
       <div
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -141,49 +134,110 @@ function SwipeBubble({
         onTouchCancel={finishTouch}
         style={{
           transform: offsetX > 0 ? `translateX(${offsetX}px)` : undefined,
-          transition: swiping ? 'none' : 'transform 180ms ease-out',
+          transition: swiping ? 'none' : 'transform 160ms ease-out',
         }}
         className={cx(
-          'relative max-w-[93%] rounded-2xl px-3 py-2 shadow-2xs sm:max-w-[72%]',
-          mine ? 'bg-[#2aabee] text-white rounded-br-xs' : 'bg-white text-slate-900 rounded-bl-xs border border-slate-200/70'
+          'w-fit max-w-[86%] rounded-2xl px-3.5 py-2.5 shadow-2xs sm:max-w-[68%]',
+          mine
+            ? 'bg-[#2aabee] text-white rounded-br-sm'
+            : 'bg-white text-slate-900 rounded-bl-sm border border-slate-200/80'
         )}
       >
-        <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className={cx('font-bold', mine ? 'text-white' : 'text-indigo-700')}>
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className={cx('truncate text-xs font-bold', mine ? 'text-white' : 'text-indigo-700')}>
               {mine ? 'Siz' : message.sender_name}
             </span>
-            <span className={cx('rounded-full px-1.5 py-0.2 text-[10px] font-medium', mine ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600')}>
+            <span
+              className={cx(
+                'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none',
+                mine ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+              )}
+            >
               {roleText}
             </span>
-            {pinMeta && (
-              <span className={cx('rounded-full px-1.5 py-0.2 text-[10px] font-semibold', mine ? 'bg-amber-300/30 text-amber-100' : 'bg-amber-100 text-amber-800')}>
-                Qadalgan
-              </span>
-            )}
           </div>
-          <button type="button" onClick={() => onSelectReply(buildReplyMeta())} className={cx('text-[11px] font-medium opacity-85 hover:opacity-100', mine ? 'text-white' : 'text-slate-500')}>
+          <button
+            type="button"
+            onClick={() => onSelectReply(buildReplyMeta())}
+            className={cx(
+              'shrink-0 text-[11px] font-medium opacity-80 hover:opacity-100',
+              mine ? 'text-white' : 'text-slate-500'
+            )}
+          >
             Javob
           </button>
         </div>
+
+        {pinMeta && (
+          <div
+            className={cx(
+              'mb-1.5 rounded-lg px-2 py-1 text-[11px] font-medium',
+              mine ? 'bg-white/15 text-amber-100' : 'bg-amber-50 text-amber-800 border border-amber-200/70'
+            )}
+          >
+            📌 Qadalgan: {pinMeta.snippet}
+          </div>
+        )}
+
         {replyTo && (
           <button
             type="button"
             onClick={() => onJumpToMessage(replyTo.id)}
-            className={cx('mb-1.5 block w-full rounded-lg border-l-2 px-2.5 py-1 text-left text-xs transition-opacity hover:opacity-90', mine ? 'border-white bg-white/15 text-white' : 'border-[#2aabee] bg-slate-100 text-slate-700')}
+            className={cx(
+              'mb-1.5 block w-full rounded-lg border-l-2 px-2.5 py-1 text-left text-xs',
+              mine
+                ? 'border-white bg-white/15 text-white'
+                : 'border-[#2aabee] bg-slate-100 text-slate-700'
+            )}
           >
             <div className="font-semibold">{replyTo.senderName}</div>
             <div className="line-clamp-1 opacity-90">{replyTo.snippet}</div>
           </button>
         )}
+
         <div className="text-[15px] leading-[1.45] whitespace-pre-wrap break-words">{text}</div>
-        <div className={cx('mt-1.5 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[10.5px]', mine ? 'text-white/85' : 'text-slate-400')}>
-          {edited && <span className="italic opacity-90">tahrirlangan</span>}
-          <span>{formatDay(message.created_at)} {formatTime(message.created_at)}</span>
-          <button type="button" onClick={() => onCopyText(text)} className={cx('font-medium hover:underline', mine ? 'text-white/90' : 'text-slate-500')}>Nusxa</button>
-          <button type="button" onClick={() => onPinMessage(message, text)} className={cx('font-medium hover:underline', mine ? 'text-white/90' : 'text-amber-700')}>Qadash</button>
-          {mine && <button type="button" onClick={() => onStartEdit(message, text)} className={cx('font-medium hover:underline', mine ? 'text-white/90' : 'text-indigo-600')}>Tahrir</button>}
-          {canDelete && <button type="button" onClick={() => onDelete(message.id)} className={cx('font-medium hover:underline', mine ? 'text-white/90' : 'text-rose-600')}>O&apos;chirish</button>}
+
+        <div
+          className={cx(
+            'mt-1.5 flex items-center justify-end gap-2 text-[10.5px] leading-none',
+            mine ? 'text-white/80' : 'text-slate-400'
+          )}
+        >
+          {edited && <span>tahrirlangan</span>}
+          <span>{formatTime(message.created_at)}</span>
+          <button
+            type="button"
+            onClick={() => onCopyText(text)}
+            className="hover:underline"
+          >
+            Nusxa
+          </button>
+          <button
+            type="button"
+            onClick={() => onPinMessage(message, text)}
+            className="hover:underline"
+          >
+            Qadash
+          </button>
+          {mine && (
+            <button
+              type="button"
+              onClick={() => onStartEdit(message, text)}
+              className="hover:underline"
+            >
+              Tahrir
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(message.id)}
+              className={cx('hover:underline', mine ? 'text-white/90' : 'text-rose-500')}
+            >
+              O&apos;chirish
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -212,7 +266,7 @@ export default function Chat() {
 
   const notify = (m: string, t: 'ok' | 'err' = 'ok') => {
     setToast({ m, t });
-    setTimeout(() => setToast(null), 2400);
+    setTimeout(() => setToast(null), 2200);
   };
 
   const loadMessages = useCallback(
@@ -221,7 +275,9 @@ export default function Chat() {
       try {
         const rows = await chatService.list(150, activeOrganizationId);
         setMessages((prev) => {
-          const same = prev.length === rows.length && prev.every((item, idx) => item.id === rows[idx]?.id && item.body === rows[idx]?.body);
+          const same =
+            prev.length === rows.length &&
+            prev.every((item, idx) => item.id === rows[idx]?.id && item.body === rows[idx]?.body);
           return same ? prev : rows;
         });
       } catch (e) {
@@ -249,11 +305,19 @@ export default function Chat() {
   }, [loadMessages]);
 
   useEffect(() => {
-    if (messages.length > prevCountRef.current) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length > prevCountRef.current) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
     prevCountRef.current = messages.length;
   }, [messages.length]);
 
-  const parsedList = useMemo(() => messages.map((m) => ({ message: m, parsed: parseMessageBody(m.body) })), [messages]);
+  const parsedList = useMemo(
+    () =>
+      messages
+        .map((m) => ({ message: m, parsed: parseMessageBody(m.body) }))
+        .filter(({ parsed }) => parsed.text.trim().length > 0),
+    [messages]
+  );
 
   const activePin = useMemo<PinMeta | null>(() => {
     if (pinnedOverride) return pinnedOverride;
@@ -273,7 +337,10 @@ export default function Chat() {
   const filteredList = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return parsedList;
-    return parsedList.filter(({ message, parsed }) => parsed.text.toLowerCase().includes(q) || message.sender_name.toLowerCase().includes(q));
+    return parsedList.filter(
+      ({ message, parsed }) =>
+        parsed.text.toLowerCase().includes(q) || message.sender_name.toLowerCase().includes(q)
+    );
   }, [parsedList, searchQuery]);
 
   const handleScrollList = () => {
@@ -293,13 +360,13 @@ export default function Chat() {
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.classList.add('ring-2', 'ring-[#2aabee]/70', 'rounded-2xl');
-    window.setTimeout(() => el.classList.remove('ring-2', 'ring-[#2aabee]/70', 'rounded-2xl'), 1200);
+    window.setTimeout(() => el.classList.remove('ring-2', 'ring-[#2aabee]/70', 'rounded-2xl'), 1100);
   }, []);
 
   const handleCopyText = useCallback(async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      notify('Matn nusxalandi');
+      notify('Nusxalandi');
     } catch {
       notify("Nusxalab bo'lmadi", 'err');
     }
@@ -315,7 +382,11 @@ export default function Chat() {
   const handlePinMessage = useCallback(
     async (msg: ChatMessage, currentText: string) => {
       if (!user) return;
-      const meta: PinMeta = { id: msg.id, senderName: msg.sender_name, snippet: makeSnippet(currentText, 100) };
+      const meta: PinMeta = {
+        id: msg.id,
+        senderName: msg.sender_name,
+        snippet: makeSnippet(currentText, 100),
+      };
       setPinnedOverride(meta);
       try {
         await chatService.send({
@@ -326,7 +397,7 @@ export default function Chat() {
           organizationId: activeOrganizationId,
           pinMeta: meta,
         });
-        notify("Xabar yuqoriga qadab qo'yildi");
+        notify('Yuqoriga qadab qo‘yildi');
         await loadMessages(true);
       } catch (err) {
         notify(errorMessage(err), 'err');
@@ -347,7 +418,7 @@ export default function Chat() {
         setMessages((prev) => prev.map((m) => (m.id === editingId ? updated : m)));
         setEditingId(null);
         setText('');
-        notify('Xabar tahrirlandi');
+        notify('Tahrirlandi');
       } else {
         const created = await chatService.send({
           body: trimmed,
@@ -381,9 +452,12 @@ export default function Chat() {
       await chatService.remove(id);
       setMessages((prev) => prev.filter((m) => m.id !== id));
       if (replyTo?.id === id) setReplyTo(null);
-      if (editingId === id) { setEditingId(null); setText(''); }
+      if (editingId === id) {
+        setEditingId(null);
+        setText('');
+      }
       if (activePin?.id === id) setPinnedOverride(null);
-      notify("Xabar o'chirildi");
+      notify("O'chirildi");
     } catch (err) {
       notify(errorMessage(err), 'err');
     }
@@ -392,22 +466,32 @@ export default function Chat() {
   const canDelete = (m: ChatMessage) => !!user && (m.sender_id === user.id || user.role === 'admin');
 
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] min-h-[430px] flex-col lg:h-[calc(100vh-11rem)]">
-      <PageHeader title="Umumiy chat" subtitle="Surib javob bering • 1s avtomatik yangilanish" />
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-[#e7eef6] shadow-sm">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3.5 py-2.5 text-xs sm:text-sm text-slate-600">
+    <div className="flex h-[calc(100dvh-9.5rem)] min-h-[420px] flex-col lg:h-[calc(100vh-11rem)]">
+      <PageHeader title="Umumiy chat" subtitle="Xabarni o'ngga surib javob bering" />
+
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#eef2f7] shadow-xs">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-4 py-2.5 text-xs sm:text-sm text-slate-600">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-            <span className="truncate">Jonli chat • <strong className="text-slate-900">{messages.length}</strong> ta</span>
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+            <span className="truncate font-medium text-slate-700">
+              {filteredList.length} ta xabar
+            </span>
           </div>
           <button
             type="button"
-            onClick={() => setSearchOpen((prev) => { if (prev) setSearchQuery(''); return !prev; })}
-            className={cx('rounded-full px-2.5 py-1 text-xs font-medium transition-colors', searchOpen ? 'bg-[#2aabee] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')}
+            onClick={() => setSearchOpen((prev) => {
+              if (prev) setSearchQuery('');
+              return !prev;
+            })}
+            className={cx(
+              'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors',
+              searchOpen ? 'bg-[#2aabee] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            )}
           >
             {searchOpen ? 'Yopish' : 'Qidiruv'}
           </button>
         </div>
+
         {searchOpen && (
           <div className="border-b border-slate-200/80 bg-white px-3.5 py-2">
             <input
@@ -415,29 +499,45 @@ export default function Chat() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Xabar yoki ism bo'yicha qidiring..."
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-[14px] text-slate-900 placeholder:text-slate-400 focus:border-[#2aabee] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm text-slate-900 focus:border-[#2aabee] focus:bg-white focus:outline-none"
             />
           </div>
         )}
+
         {activePin && (
-          <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/95 px-3.5 py-2 text-xs">
-            <button type="button" onClick={() => handleJumpToMessage(activePin.id)} className="min-w-0 flex-1 border-l-2 border-amber-500 pl-2.5 text-left">
-              <div className="font-semibold text-amber-900">Qadalgan xabar • {activePin.senderName}</div>
+          <div className="flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3.5 py-2 text-xs">
+            <button
+              type="button"
+              onClick={() => handleJumpToMessage(activePin.id)}
+              className="min-w-0 flex-1 border-l-2 border-amber-500 pl-2.5 text-left"
+            >
+              <div className="font-semibold text-amber-900">Qadalgan • {activePin.senderName}</div>
               <div className="truncate text-amber-800">{activePin.snippet}</div>
             </button>
-            <button type="button" onClick={() => setPinnedOverride(null)} className="rounded-lg px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-200/60">✕</button>
+            <button
+              type="button"
+              onClick={() => setPinnedOverride(null)}
+              className="rounded-lg px-2 py-1 text-xs text-amber-700 hover:bg-amber-200/60"
+            >
+              ✕
+            </button>
           </div>
         )}
-        <div ref={listRef} onScroll={handleScrollList} className="flex-1 space-y-2.5 overflow-x-hidden overflow-y-auto px-3 py-3.5 sm:px-5 sm:py-4">
+
+        <div
+          ref={listRef}
+          onScroll={handleScrollList}
+          className="flex-1 space-y-2.5 overflow-y-auto px-3 py-3.5 sm:px-5"
+        >
           {loading ? (
-            <div className="py-12 text-center text-[15px] text-slate-500">Xabarlar yuklanmoqda...</div>
+            <div className="py-12 text-center text-sm text-slate-500">Yuklanmoqda...</div>
           ) : filteredList.length === 0 ? (
-            <div className="mx-auto my-10 max-w-xs rounded-2xl bg-white/90 px-4 py-6 text-center text-[15px] text-slate-500">
-              {searchQuery.trim() ? "Qidiruv bo'yicha xabar topilmadi." : "Hali xabar yo'q. Birinchi bo'lib yozing!"}
+            <div className="mx-auto my-10 max-w-xs rounded-2xl bg-white px-4 py-6 text-center text-sm text-slate-500 shadow-2xs">
+              {searchQuery.trim() ? 'Mos xabar topilmadi.' : "Hali xabar yo'q."}
             </div>
           ) : (
             filteredList.map(({ message, parsed }) => (
-              <SwipeBubble
+              <Bubble
                 key={message.id}
                 message={message}
                 mine={message.sender_id === user?.id}
@@ -458,28 +558,52 @@ export default function Chat() {
           )}
           <div ref={bottomRef} />
         </div>
+
         {showScrollBottom && (
-          <button type="button" onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' })} aria-label="Pastga tushish" className="absolute bottom-20 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md hover:bg-slate-50">↓</button>
+          <button
+            type="button"
+            onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            aria-label="Pastga tushish"
+            className="absolute bottom-20 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-sm font-bold text-slate-700 shadow-md hover:bg-slate-50"
+          >
+            ↓
+          </button>
         )}
-        <div className="border-t border-slate-200/90 bg-white">
+
+        <div className="border-t border-slate-200 bg-white">
           {(replyTo || editingId) && (
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/90 px-3.5 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-3.5 py-2 text-xs">
               {editingId ? (
                 <div className="min-w-0 flex-1 border-l-2 border-indigo-500 pl-2.5 text-left">
                   <div className="font-semibold text-indigo-700">Xabarni tahrirlash</div>
-                  <div className="truncate text-slate-500">Matnni o&apos;zgartirib Saqlashni bosing</div>
+                  <div className="truncate text-slate-500">Matnni yangilab Saqlashni bosing</div>
                 </div>
               ) : (
                 replyTo && (
-                  <button type="button" onClick={() => handleJumpToMessage(replyTo.id)} className="min-w-0 flex-1 border-l-2 border-[#2aabee] pl-2.5 text-left">
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToMessage(replyTo.id)}
+                    className="min-w-0 flex-1 border-l-2 border-[#2aabee] pl-2.5 text-left"
+                  >
                     <div className="font-semibold text-[#2aabee]">Javob: {replyTo.senderName}</div>
                     <div className="truncate text-slate-600">{replyTo.snippet}</div>
                   </button>
                 )
               )}
-              <button type="button" onClick={() => { setReplyTo(null); setEditingId(null); setText(''); }} className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-200/70">✕</button>
+              <button
+                type="button"
+                onClick={() => {
+                  setReplyTo(null);
+                  setEditingId(null);
+                  setText('');
+                }}
+                className="rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-200/70"
+              >
+                ✕
+              </button>
             </div>
           )}
+
           <form onSubmit={handleSend} className="flex items-end gap-2 px-3 py-2.5 sm:px-4">
             <textarea
               ref={inputRef}
@@ -487,20 +611,28 @@ export default function Chat() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={editingId ? 'Tahrirlangan matn...' : replyTo ? `${replyTo.senderName}ga javob yozing...` : 'Xabar yozing...'}
+              placeholder={
+                editingId ? 'Tahrirlangan matn...' : replyTo ? `${replyTo.senderName}ga javob...` : 'Xabar yozing...'
+              }
               maxLength={2000}
-              className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-[15px] leading-snug text-slate-900 placeholder:text-slate-400 focus:border-[#2aabee] focus:bg-white focus:outline-none"
+              className="max-h-28 min-h-[42px] flex-1 resize-none rounded-2xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-[#2aabee] focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending || !text.trim()}
-              className={cx('flex h-[44px] shrink-0 items-center justify-center rounded-2xl px-4 text-[15px] font-semibold text-white transition-colors', sending || !text.trim() ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-[#2aabee] hover:bg-[#2298d6] active:scale-[0.98]')}
+              className={cx(
+                'flex h-[42px] shrink-0 items-center justify-center rounded-2xl px-4 text-sm font-semibold text-white transition-colors',
+                sending || !text.trim()
+                  ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                  : 'bg-[#2aabee] hover:bg-[#2298d6]'
+              )}
             >
               {sending ? '...' : editingId ? 'Saqlash' : 'Yuborish'}
             </button>
           </form>
         </div>
       </div>
+
       {toast && <Toast message={toast.m} tone={toast.t} />}
     </div>
   );
