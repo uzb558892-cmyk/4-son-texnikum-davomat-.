@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Profile } from '../types';
 import { authService } from '../services';
 import { clearAsyncCache } from '../hooks/useAsync';
+import { isNetworkError } from '../offline/queue';
 
 const PROFILE_CACHE_KEY = 'cached_user_profile_v2';
 const READONLY_EMAILS = ['2-administrator@gmail.com'].map((v) => v.trim().toLowerCase());
@@ -61,7 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (alive) setUser(profile);
         }
       })
-      .catch(() => {
+      .catch((err) => {
+        if (isNetworkError(err)) return;
         writeCachedProfile(null);
         if (alive) setUser(null);
       })
