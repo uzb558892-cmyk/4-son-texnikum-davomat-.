@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "uz.texnikum4.davomat",
+        "sha256_cert_fingerprints": ["2C:93:86:37:AF:D9:21:7E:F2:B4:DE:0D:E4:1A:58:DD:04:31:9B:0C:93:4D:31:F3:FD:9E:3F:24:97:A4:D6:AF"]
+      }
+    }]
