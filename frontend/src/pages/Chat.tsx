@@ -17,6 +17,7 @@ import {
   parseMessageBody,
   type ChatMessage,
   type PinMeta,
+  type ReactionEmoji,
   type ReplyMeta,
 } from '../services/chatService';
 import { ROLE_LABEL } from '../utils/constants';
@@ -25,6 +26,7 @@ import type { Role } from '../types';
 
 const SWIPE_TRIGGER_PX = 52;
 const SWIPE_MAX_PX = 72;
+const REACTIONS: ReactionEmoji[] = ['👍', '✅', '⚠️'];
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
@@ -40,9 +42,11 @@ interface BubbleProps {
   replyTo: ReplyMeta | null;
   pinMeta: PinMeta | null;
   edited: boolean;
+  reactions: Record<ReactionEmoji, number>;
   text: string;
   onSelectReply: (meta: ReplyMeta) => void;
   onJumpToMessage: (id: string) => void;
+  onToggleReaction: (msg: ChatMessage, emoji: ReactionEmoji) => void;
   onCopyText: (text: string) => void;
   onStartEdit: (msg: ChatMessage, currentText: string) => void;
   onPinMessage: (msg: ChatMessage, currentText: string) => void;
@@ -57,9 +61,11 @@ function Bubble({
   replyTo,
   pinMeta,
   edited,
+  reactions,
   text,
   onSelectReply,
   onJumpToMessage,
+  onToggleReaction,
   onCopyText,
   onStartEdit,
   onPinMessage,
@@ -208,7 +214,25 @@ function Bubble({
         </div>
       </div>
 
-      <div className="mt-1 flex items-center gap-2.5 px-1 text-[10.5px] text-slate-500">
+      <div className="mt-1 flex flex-wrap items-center gap-2 px-1 text-[10.5px] text-slate-500">
+        {REACTIONS.map((emoji) => {
+          const count = reactions[emoji] ?? 0;
+          return (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => onToggleReaction(message, emoji)}
+              className={cx(
+                'rounded-full px-1.5 py-0.5 leading-none transition-colors',
+                count > 0
+                  ? 'bg-sky-100 text-sky-900 font-semibold'
+                  : 'hover:bg-slate-200/70 text-slate-600'
+              )}
+            >
+              {emoji}{count > 0 ? ` ${count}` : ''}
+            </button>
+          );
+        })}
         <button type="button" onClick={() => onCopyText(text)} className="hover:text-slate-800">
           Nusxa
         </button>
@@ -234,7 +258,9 @@ export default function Chat() {
   const { user } = useAuth();
   const { activeOrganizationId } = useOrganization();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [limit, setLimit] = useState(100);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [sending, setSending] = useState(false);
   const [text, setText] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -256,10 +282,10 @@ export default function Chat() {
   };
 
   const loadMessages = useCallback(
-    async (silent = false) => {
+    async (silent = false, targetLimit = limit) => {
       if (!silent) setLoading(true);
       try {
-        const rows = await chatService.list(150, activeOrganizationId);
+        const rows = await chatService.list(targetLimit, activeOrganizationId);
         setMessages((prev) => {
           const same =
             prev.length === rows.length &&
@@ -272,23 +298,23 @@ export default function Chat() {
         if (!silent) setLoading(false);
       }
     },
-    [activeOrganizationId]
+    [activeOrganizationId, limit]
   );
 
   useEffect(() => {
-    void loadMessages(false);
+    void loadMessages(false, limit);
     let unsubscribe = () => {};
     try {
-      unsubscribe = chatService.subscribe(() => void loadMessages(true));
+      unsubscribe = chatService.subscribe(() => void loadMessages(true, limit));
     } catch {}
     const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void loadMessages(true);
+      if (document.visibilityState === 'visible') void loadMessages(true, limit);
     }, 1000);
     return () => {
       unsubscribe();
       window.clearInterval(interval);
     };
-  }, [loadMessages]);
+  }, [limit, loadMessages]);
 
   useEffect(() => {
     if (messages.length > prevCountRef.current) {
@@ -329,6 +355,18 @@ export default function Chat() {
     );
   }, [parsedList, searchQuery]);
 
+  const handleLoadMore = async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    const nextLimit = limit + 100;
+    try {
+      setLimit(nextLimit);
+      await loadMessages(true, nextLimit);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const handleScrollList = () => {
     const el = listRef.current;
     if (!el) return;
@@ -348,6 +386,18 @@ export default function Chat() {
     el.classList.add('ring-2', 'ring-[#2aabee]/70', 'rounded-2xl');
     window.setTimeout(() => el.classList.remove('ring-2', 'ring-[#2aabee]/70', 'rounded-2xl'), 1100);
   }, []);
+
+  const handleToggleReaction = useCallback(
+    async (msg: ChatMessage, emoji: ReactionEmoji) => {
+      try {
+        const updated = await chatService.toggleReaction(msg, emoji);
+        setMessages((prev) => prev.map((m) => (m.id === msg.id ? updated : m)));
+      } catch (err) {
+        notify(errorMessage(err), 'err');
+      }
+    },
+    []
+  );
 
   const handleCopyText = useCallback(async (value: string) => {
     try {
@@ -384,12 +434,12 @@ export default function Chat() {
           pinMeta: meta,
         });
         notify('Yuqoriga qadab qo‘yildi');
-        await loadMessages(true);
+        await loadMessages(true, limit);
       } catch (err) {
         notify(errorMessage(err), 'err');
       }
     },
-    [activeOrganizationId, loadMessages, user]
+    [activeOrganizationId, limit, loadMessages, user]
   );
 
   async function handleSend(e?: FormEvent) {
@@ -512,6 +562,19 @@ export default function Chat() {
           onScroll={handleScrollList}
           className="flex-1 space-y-3 overflow-y-auto px-3 py-3.5 sm:px-5"
         >
+          {messages.length >= limit && !loading && (
+            <div className="flex justify-center pb-1">
+              <button
+                type="button"
+                onClick={() => void handleLoadMore()}
+                disabled={loadingMore}
+                className="rounded-full border border-slate-300 bg-white px-3.5 py-1 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
+              >
+                {loadingMore ? 'Yuklanmoqda...' : 'Yana yuklash (+100)'}
+              </button>
+            </div>
+          )}
+
           {loading ? (
             <div className="py-12 text-center text-sm text-slate-500">Yuklanmoqda...</div>
           ) : filteredList.length === 0 ? (
@@ -529,9 +592,11 @@ export default function Chat() {
                 replyTo={parsed.replyTo}
                 pinMeta={parsed.pinMeta}
                 edited={parsed.edited}
+                reactions={parsed.reactions}
                 text={parsed.text}
                 onSelectReply={handleSelectReply}
                 onJumpToMessage={handleJumpToMessage}
+                onToggleReaction={(m, em) => void handleToggleReaction(m, em)}
                 onCopyText={(val) => void handleCopyText(val)}
                 onStartEdit={handleStartEdit}
                 onPinMessage={(msg, curText) => void handlePinMessage(msg, curText)}

@@ -22,8 +22,11 @@ export interface PinMeta {
   snippet: string;
 }
 
+export type ReactionEmoji = '👍' | '✅' | '⚠️';
+
 const REPLY_LINE_RE = /^\[\[reply:([^|\]]*)\|([^|\]]*)\|([^\]]*)\]\]\r?\n?/;
 const PIN_LINE_RE = /^\[\[pin:([^|\]]*)\|([^|\]]*)\|([^\]]*)\]\]\r?\n?/;
+const REACT_LINE_RE = /\r?\n\[\[react:([^\]]*)\]\]$/;
 const EDITED_SUFFIX = '\n[[edited]]';
 
 function sanitizePart(value: string): string {
@@ -35,6 +38,7 @@ export function makeSnippet(rawText: string, maxLen = 110): string {
     ? rawText.slice(0, -EDITED_SUFFIX.length)
     : rawText;
   const cleaned = withoutEdited
+    .replace(REACT_LINE_RE, '')
     .replace(/\[\[(?:reply|pin):[^\]]*\]\]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -46,6 +50,7 @@ export function encodeMessageBody(options: {
   replyTo?: ReplyMeta | null;
   pinMeta?: PinMeta | null;
   edited?: boolean;
+  reactions?: Partial<Record<ReactionEmoji, number>>;
 }): string {
   const cleanBody = options.body.trim();
   if (!cleanBody) throw new Error("Xabar matni bo'sh bo'lmasligi kerak.");
@@ -67,20 +72,42 @@ export function encodeMessageBody(options: {
   }
 
   const head = prefixes.length > 0 ? `${prefixes.join('\n')}\n` : '';
-  const tail = options.edited ? EDITED_SUFFIX : '';
-  return `${head}${cleanBody}${tail}`;
+  const tailEdit = options.edited ? EDITED_SUFFIX : '';
+
+  const reactEntries = (['👍', '✅', '⚠️'] as ReactionEmoji[])
+    .map((emoji) => [emoji, options.reactions?.[emoji] ?? 0] as const)
+    .filter(([, count]) => count > 0)
+    .map(([emoji, count]) => `${emoji}:${count}`);
+
+  const tailReact = reactEntries.length > 0 ? `\n[[react:${reactEntries.join(',')}]]` : '';
+  return `${head}${cleanBody}${tailEdit}${tailReact}`;
 }
 
 export function parseMessageBody(rawBody: string): {
   replyTo: ReplyMeta | null;
   pinMeta: PinMeta | null;
   edited: boolean;
+  reactions: Record<ReactionEmoji, number>;
   text: string;
 } {
   let rest = rawBody;
   let replyTo: ReplyMeta | null = null;
   let pinMeta: PinMeta | null = null;
   let edited = false;
+  const reactions: Record<ReactionEmoji, number> = { '👍': 0, '✅': 0, '⚠️': 0 };
+
+  const reactMatch = REACT_LINE_RE.exec(rest);
+  if (reactMatch) {
+    rest = rest.slice(0, rest.length - reactMatch[0].length);
+    const rawItems = (reactMatch[1] || '').split(',');
+    for (const part of rawItems) {
+      const [emoji, numStr] = part.split(':');
+      const count = Number(numStr);
+      if ((emoji === '👍' || emoji === '✅' || emoji === '⚠️') && Number.isFinite(count) && count > 0) {
+        reactions[emoji] = Math.floor(count);
+      }
+    }
+  }
 
   if (rest.endsWith(EDITED_SUFFIX)) {
     edited = true;
@@ -114,11 +141,11 @@ export function parseMessageBody(rawBody: string): {
     }
   }
 
-  return { replyTo, pinMeta, edited, text: rest };
+  return { replyTo, pinMeta, edited, reactions, text: rest };
 }
 
 export const chatService = {
-  async list(limit = 150, organizationId?: string | null): Promise<ChatMessage[]> {
+  async list(limit = 100, organizationId?: string | null): Promise<ChatMessage[]> {
     let query = db()
       .from('chat_messages')
       .select('id, organization_id, sender_id, sender_name, sender_role, body, created_at')
@@ -171,6 +198,33 @@ export const chatService = {
       .from('chat_messages')
       .update({ body: encodedBody })
       .eq('id', id)
+      .select('id, organization_id, sender_id, sender_name, sender_role, body, created_at')
+      .single();
+
+    if (error) throw error;
+    return data as ChatMessage;
+  },
+
+  async toggleReaction(msg: ChatMessage, emoji: ReactionEmoji): Promise<ChatMessage> {
+    const parsed = parseMessageBody(msg.body);
+    const current = parsed.reactions[emoji] ?? 0;
+    const nextReactions: Record<ReactionEmoji, number> = {
+      ...parsed.reactions,
+      [emoji]: current > 0 ? 0 : 1,
+    };
+
+    const encodedBody = encodeMessageBody({
+      body: parsed.text,
+      replyTo: parsed.replyTo,
+      pinMeta: parsed.pinMeta,
+      edited: parsed.edited,
+      reactions: nextReactions,
+    });
+
+    const { data, error } = await db()
+      .from('chat_messages')
+      .update({ body: encodedBody })
+      .eq('id', msg.id)
       .select('id, organization_id, sender_id, sender_name, sender_role, body, created_at')
       .single();
 
