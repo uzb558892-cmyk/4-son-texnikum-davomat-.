@@ -152,23 +152,64 @@ export default function Attendance() {
 
       <MarkedBy info={currentLock} />
 
-      <div className="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="Sana"><Input type="date" value={date} disabled={isDuty} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
-        <Field label="Guruh">
-          <Select value={groupId} disabled={!seeAll} onChange={(e) => setGroupId(e.target.value)}>
-            {(groups.data ?? []).map((g) => {
-              const lk = (locks.data ?? {})[g.id];
-              const hideLock = lk?.markedByRole === 'admin' || lk?.markedByRole === 'davomatchi';
-              const suffix = lk && !hideLock
-                ? lk.markedBy === user?.id
-                  ? ' (Siz olgansiz)'
-                  : ` (Olingan — ${lk.markedByName})`
-                : '';
-              return <option key={g.id} value={g.id}>{g.name}{suffix}</option>;
-            })}
-          </Select>
-        </Field>
-        <Field label="O'quvchi qidirish"><SearchInput value={q} onChange={setQ} placeholder="F.I.Sh." /></Field>
+      <div className="card mb-4 p-4 space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Sana"><Input type="date" value={date} disabled={isDuty} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
+          <Field label="Guruh">
+            <Select value={groupId} disabled={!seeAll} onChange={(e) => setGroupId(e.target.value)}>
+              {(groups.data ?? []).map((g) => {
+                const lk = (locks.data ?? {})[g.id];
+                const isTaken = Boolean(lk);
+                const hideLock = lk?.markedByRole === 'admin' || lk?.markedByRole === 'davomatchi';
+                const suffix = lk && !hideLock
+                  ? lk.markedBy === user?.id
+                    ? ' (Siz olgansiz)'
+                    : ` (Olingan — ${lk.markedByName})`
+                  : isTaken
+                    ? ' (Olingan)'
+                    : ' • Olinmagan';
+                return <option key={g.id} value={g.id}>{g.name}{suffix}</option>;
+              })}
+            </Select>
+          </Field>
+          <Field label="O'quvchi qidirish"><SearchInput value={q} onChange={setQ} placeholder="F.I.Sh." /></Field>
+        </div>
+
+        {seeAll && (groups.data?.length ?? 0) > 0 && (() => {
+          const lockMap = locks.data ?? {};
+          const unmarkedGroups = (groups.data ?? []).filter((g) => !lockMap[g.id]);
+          return (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200/70 pt-2.5 text-xs">
+              <span className="font-semibold text-slate-600">
+                Olinmagan guruhlar ({unmarkedGroups.length}/{groups.data?.length ?? 0}):
+              </span>
+              {unmarkedGroups.length === 0 ? (
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700">
+                  Barcha guruhlardan davomat olingan
+                </span>
+              ) : (
+                unmarkedGroups.map((g) => {
+                  const active = g.id === groupId;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setGroupId(g.id)}
+                      className={cx(
+                        'rounded-full border px-2.5 py-0.5 font-medium transition-colors',
+                        active
+                          ? 'border-amber-600 bg-amber-600 text-white'
+                          : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                      )}
+                    >
+                      • {g.name}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {(students.error || existing.error) && <ErrorBox message={(students.error || existing.error) as string} onRetry={() => { students.reload(); existing.reload(); }} />}
