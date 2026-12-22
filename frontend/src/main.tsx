@@ -1,3 +1,4 @@
+import './offline/init';
 import './utils/translateSafe';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

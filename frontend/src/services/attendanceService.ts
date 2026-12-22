@@ -1,3 +1,4 @@
+import { enqueueAttendance, isNetworkError } from '../offline/queue';
 import type { AttendanceRecord } from '../types';
 import { db } from './supabase';
 import { invalidateDashboardCache } from './dashboardService';
@@ -71,12 +72,28 @@ export const attendanceService = {
       batch.push({ student_id: row.student_id, status, note: null });
       batches.set(para, batch);
     }
-    for (const [para, records] of batches) {
-      const { error } = await db().rpc('mark_attendance_bulk', {
-        p_group_id: rows[0].group_id, p_lesson_date: rows[0].date,
-        p_para: para, p_records: records
-      });
-      if (error) throw error;
+    const calls = Array.from(batches, ([para, records]) => ({
+      group_id: rows[0].group_id, lesson_date: rows[0].date, para, records
+    }));
+    for (let k = 0; k < calls.length; k++) {
+      const c = calls[k];
+      let error: { message?: string } | null = null;
+      try {
+        const res = await db().rpc('mark_attendance_bulk', {
+          p_group_id: c.group_id, p_lesson_date: c.lesson_date,
+          p_para: c.para, p_records: c.records
+        });
+        error = res.error;
+      } catch (e) {
+        error = e as Error;
+      }
+      if (error) {
+        if (isNetworkError(error)) {
+          await enqueueAttendance(calls.slice(k));
+          break;
+        }
+        throw error;
+      }
     }
     if (rows[0]?.date) invalidateLocksCache(rows[0].date);
     invalidateDashboardCache();
