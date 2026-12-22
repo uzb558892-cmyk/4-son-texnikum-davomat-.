@@ -144,7 +144,7 @@ function SwipeBubble({
           transition: swiping ? 'none' : 'transform 180ms ease-out',
         }}
         className={cx(
-          'relative max-w-[88%] rounded-2xl px-3.5 py-2 shadow-2xs sm:max-w-[70%]',
+          'relative max-w-[93%] rounded-2xl px-3 py-2 shadow-2xs sm:max-w-[72%]',
           mine ? 'bg-[#2aabee] text-white rounded-br-xs' : 'bg-white text-slate-900 rounded-bl-xs border border-slate-200/70'
         )}
       >
@@ -177,7 +177,7 @@ function SwipeBubble({
           </button>
         )}
         <div className="text-[15px] leading-[1.45] whitespace-pre-wrap break-words">{text}</div>
-        <div className={cx('mt-1.5 flex flex-wrap items-center justify-end gap-2 text-[11px]', mine ? 'text-white/85' : 'text-slate-400')}>
+        <div className={cx('mt-1.5 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[10.5px]', mine ? 'text-white/85' : 'text-slate-400')}>
           {edited && <span className="italic opacity-90">tahrirlangan</span>}
           <span>{formatDay(message.created_at)} {formatTime(message.created_at)}</span>
           <button type="button" onClick={() => onCopyText(text)} className={cx('font-medium hover:underline', mine ? 'text-white/90' : 'text-slate-500')}>Nusxa</button>
