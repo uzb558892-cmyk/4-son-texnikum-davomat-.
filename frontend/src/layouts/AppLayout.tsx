@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
+import ChatTopBanner from '../components/ChatTopBanner';
 import { useAuth } from '../context/AuthContext';
 import SubscriptionBadge from '../components/SubscriptionBadge';
 import { useOrganization } from '../context/OrganizationContext';
@@ -131,6 +132,7 @@ export default function AppLayout() {
 
   return (
     <div className="app-layout flex h-full flex-col bg-slate-50">
+      <ChatTopBanner />
       <div className="flex min-h-0 flex-1">
         <aside className="app-sidebar hidden w-64 shrink-0 lg:block">{sidebar}</aside>
 
