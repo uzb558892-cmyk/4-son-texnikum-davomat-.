@@ -10,6 +10,7 @@ import DataTable, { type Column } from '../components/DataTable';
 import { SearchInput, Field, Input, Select } from '../components/Fields';
 import Button from '../components/Button';
 import Modal from '../components/Modal';
+import StudentCard from '../components/StudentCard';
 import ParentCodesModal from '../components/ParentCodesModal';
 import { ErrorBox, Toast } from '../components/Feedback';
 import { errorMessage } from '../utils/format';
@@ -33,6 +34,7 @@ export default function Students() {
   const students = useAsync(() => studentsService.list(groupId || undefined, false, activeOrganizationId), [groupId, activeOrganizationId], { cacheKey: 'students:' + activeOrganizationId + ':' + (groupId || 'all') });
   const [edit, setEdit] = useState<Partial<Student> | null>(null);
   const [showCodes, setShowCodes] = useState(false);
+  const [card, setCard] = useState<Student | null>(null);
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
 
   const notify = (m: string, t: 'ok' | 'err' = 'ok') => {
@@ -100,7 +102,11 @@ export default function Students() {
       key: 'n',
       header: 'F.I.Sh.',
       sortBy: (s) => s.full_name,
-      render: (s) => <span className="font-semibold text-slate-900">{s.full_name}</span>
+      render: (s) => (
+        <button type="button" onClick={() => setCard(s)} className="text-left font-semibold text-slate-900 hover:underline">
+          {s.full_name}
+        </button>
+      )
     },
     {
       key: 'g',
@@ -245,6 +251,8 @@ export default function Students() {
       {students.error && <ErrorBox message={students.error} onRetry={students.reload} />}
 
       <DataTable columns={cols} rows={rows} rowKey={(s) => s.id} loading={students.loading} />
+
+      {card && <StudentCard student={card} onClose={() => setCard(null)} />}
 
       {showCodes && <ParentCodesModal groupId={groupId} onClose={() => setShowCodes(false)} />}
 
