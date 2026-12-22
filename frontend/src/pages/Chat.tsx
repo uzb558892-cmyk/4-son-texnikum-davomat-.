@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import PageHeader from '../components/PageHeader';
-import Button from '../components/Button';
 import { Toast } from '../components/Feedback';
 import { useAuth } from '../context/AuthContext';
 import { useOrganization } from '../context/OrganizationContext';
@@ -30,6 +29,8 @@ export default function Chat() {
   const [text, setText] = useState('');
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const prevCountRef = useRef(0);
 
   const notify = (m: string, t: 'ok' | 'err' = 'ok') => {
     setToast({ m, t });
@@ -39,8 +40,13 @@ export default function Chat() {
   const loadMessages = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const rows = await chatService.list(120, activeOrganizationId);
-      setMessages(rows);
+      const rows = await chatService.list(150, activeOrganizationId);
+      setMessages((prev) => {
+        const same =
+          prev.length === rows.length &&
+          prev.every((item, idx) => item.id === rows[idx]?.id && item.body === rows[idx]?.body);
+        return same ? prev : rows;
+      });
     } catch (e) {
       if (!silent) notify(errorMessage(e), 'err');
     } finally {
@@ -50,21 +56,33 @@ export default function Chat() {
 
   useEffect(() => {
     void loadMessages(false);
+
     let unsubscribe = () => {};
     try {
       unsubscribe = chatService.subscribe(() => {
         void loadMessages(true);
       });
     } catch {
-      // Realtime ulanmasa ham qo'lda yangilash va yuborish ishlaydi
+      // Polling fallback ishlaydi
     }
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadMessages(true);
+      }
+    }, 4000);
+
     return () => {
       unsubscribe();
+      window.clearInterval(interval);
     };
   }, [loadMessages]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length > prevCountRef.current) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+    prevCountRef.current = messages.length;
   }, [messages.length]);
 
   async function handleSend(e?: FormEvent) {
@@ -84,6 +102,9 @@ export default function Chat() {
       });
       setText('');
       setMessages((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
+      requestAnimationFrame(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+      });
     } catch (err) {
       notify(errorMessage(err), 'err');
     } finally {
@@ -111,31 +132,33 @@ export default function Chat() {
   const canDelete = (m: ChatMessage) => !!user && (m.sender_id === user.id || user.role === 'admin');
 
   return (
-    <div className="flex h-[calc(100vh-12rem)] min-h-[460px] flex-col">
+    <div className="flex h-[calc(100dvh-9.5rem)] min-h-[420px] flex-col lg:h-[calc(100vh-11rem)]">
       <PageHeader
         title="Umumiy chat"
-        subtitle="Barcha foydalanuvchilar uchun tezkor xabar almashish xonasi"
+        subtitle="Barcha foydalanuvchilar uchun umumiy xabarlar (avtomatik yangilanadi)"
       />
 
-      <div className="card flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600">
-          <span>
-            Jami xabarlar: <strong className="text-slate-900">{messages.length}</strong>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-[#e7eef6] shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-3.5 py-2.5 text-xs sm:text-sm text-slate-600 backdrop-blur-xs">
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+            <span>
+              Jonli chat • <strong className="text-slate-900">{messages.length}</strong> ta xabar
+            </span>
+          </div>
+          <span className="text-[11px] sm:text-xs font-medium text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+            Avto-yangilanish
           </span>
-          <button
-            type="button"
-            onClick={() => void loadMessages(false)}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Yangilash
-          </button>
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <div
+          ref={listRef}
+          className="flex-1 space-y-2.5 overflow-y-auto px-3 py-3.5 sm:px-5 sm:py-4"
+        >
           {loading ? (
-            <div className="py-10 text-center text-sm text-slate-500">Xabarlar yuklanmoqda...</div>
+            <div className="py-12 text-center text-[15px] text-slate-500">Xabarlar yuklanmoqda...</div>
           ) : messages.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-400">
+            <div className="mx-auto my-10 max-w-xs rounded-2xl bg-white/90 px-4 py-6 text-center text-[15px] text-slate-500 shadow-2xs">
               Hali xabar yo&apos;q. Birinchi bo&apos;lib yozing!
             </div>
           ) : (
@@ -147,36 +170,52 @@ export default function Chat() {
                   key={m.id}
                   className={cx('flex flex-col', mine ? 'items-end' : 'items-start')}
                 >
-                  <div className="mb-1 flex items-center gap-2 px-1 text-[11px] text-slate-500">
-                    <span className="font-semibold text-slate-700">{mine ? 'Siz' : m.sender_name}</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-                      {roleText}
-                    </span>
-                    <span>{formatDay(m.created_at)} {formatTime(m.created_at)}</span>
-                  </div>
-
                   <div
                     className={cx(
-                      'group relative max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap break-words shadow-2xs sm:max-w-[70%]',
+                      'relative max-w-[88%] rounded-2xl px-3.5 py-2 shadow-2xs sm:max-w-[70%]',
                       mine
-                        ? 'bg-indigo-600 text-white rounded-tr-sm'
-                        : 'bg-slate-100 text-slate-900 rounded-tl-sm'
+                        ? 'bg-[#2aabee] text-white rounded-br-xs'
+                        : 'bg-white text-slate-900 rounded-bl-xs border border-slate-200/70'
                     )}
                   >
-                    <div>{m.body}</div>
-                    {canDelete(m) && (
-                      <button
-                        type="button"
-                        onClick={() => void handleDelete(m.id)}
-                        title="O'chirish"
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className={cx('font-bold', mine ? 'text-white' : 'text-indigo-700')}>
+                        {mine ? 'Siz' : m.sender_name}
+                      </span>
+                      <span
                         className={cx(
-                          'mt-1 block text-right text-[10px] opacity-75 hover:opacity-100',
-                          mine ? 'text-indigo-100' : 'text-rose-600'
+                          'rounded-full px-1.5 py-0.2 text-[10px] font-medium',
+                          mine ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                         )}
                       >
-                        O&apos;chirish
-                      </button>
-                    )}
+                        {roleText}
+                      </span>
+                    </div>
+
+                    <div className="text-[15px] leading-[1.45] whitespace-pre-wrap break-words">
+                      {m.body}
+                    </div>
+
+                    <div
+                      className={cx(
+                        'mt-1 flex items-center justify-end gap-2 text-[11px]',
+                        mine ? 'text-white/85' : 'text-slate-400'
+                      )}
+                    >
+                      <span>{formatDay(m.created_at)} {formatTime(m.created_at)}</span>
+                      {canDelete(m) && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(m.id)}
+                          className={cx(
+                            'font-medium underline-offset-2 hover:underline',
+                            mine ? 'text-white/90' : 'text-rose-600'
+                          )}
+                        >
+                          O&apos;chirish
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -185,19 +224,31 @@ export default function Chat() {
           <div ref={bottomRef} />
         </div>
 
-        <form onSubmit={handleSend} className="flex items-end gap-2 border-t border-slate-200/80 bg-white p-3">
+        <form
+          onSubmit={handleSend}
+          className="flex items-end gap-2 border-t border-slate-200/90 bg-white px-3 py-2.5 sm:px-4"
+        >
           <textarea
             rows={1}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Xabar yozing... (Enter — yuborish, Shift+Enter — yangi qator)"
+            placeholder="Xabar yozing..."
             maxLength={2000}
-            className="max-h-32 min-h-[42px] flex-1 resize-none rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-[15px] leading-snug text-slate-900 placeholder:text-slate-400 focus:border-[#2aabee] focus:bg-white focus:outline-none"
           />
-          <Button type="submit" disabled={sending || !text.trim()}>
-            {sending ? 'Yuborilmoqda...' : 'Yuborish'}
-          </Button>
+          <button
+            type="submit"
+            disabled={sending || !text.trim()}
+            className={cx(
+              'flex h-[44px] shrink-0 items-center justify-center rounded-2xl px-4 text-[15px] font-semibold text-white transition-colors',
+              sending || !text.trim()
+                ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                : 'bg-[#2aabee] hover:bg-[#2298d6] active:scale-[0.98]'
+            )}
+          >
+            {sending ? '...' : 'Yuborish'}
+          </button>
         </form>
       </div>
 
