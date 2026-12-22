@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { attendanceService, groupsService, studentsService } from '../services';
+import { listNonWorkingDays, type NonWorkingDay } from '../services/nonWorkingDaysService';
 import { dutyService, todayTashkent } from '../services/dutyService';
 import { useAuth } from '../context/AuthContext';
 import { PremiumGate } from '../components/PremiumGate';
@@ -31,9 +32,29 @@ export default function Attendance() {
   const [groupId, setGroupId] = useState(seeAll ? '' : user?.group_id ?? '');
   const [q, setQ] = useState('');
   const [marks, setMarks] = useState<Record<string, Mark>>({});
+  const [nonWorkingDays, setNonWorkingDays] = useState<NonWorkingDay[]>([]);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
   const notify = (m: string, t: 'ok' | 'err' = 'ok') => { setToast({ m, t }); setTimeout(() => setToast(null), 2500); };
+
+  useEffect(() => {
+    let active = true;
+    listNonWorkingDays(activeOrganizationId)
+      .then((rows) => {
+        if (active) setNonWorkingDays(rows);
+      })
+      .catch(() => {
+        // Dam olish kunlari ro'yxatini yuklashda xato bo'lsa ham sahifa ishlashda davom etadi
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeOrganizationId]);
+
+  const activeNonWorkingDay = useMemo(
+    () => nonWorkingDays.find((d) => d.day_date === date),
+    [nonWorkingDays, date]
+  );
 
   const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId], { cacheKey: 'groups:' + activeOrganizationId });
   const locks = useAsync(() => attendanceService.getGroupLocks(date, false, activeOrganizationId), [date, activeOrganizationId]);
@@ -114,6 +135,11 @@ export default function Attendance() {
     <PremiumGate featureName="Davomat" userId={user?.id} userEmail={user?.email}>
     <>
       <PageHeader title="Davomat" subtitle={canEdit ? "Sana va guruhni tanlab, o'quvchilarni belgilang" : "Davomatni ko'rish"} />
+      {activeNonWorkingDay && (
+        <div className={`${BOX} border-amber-300 bg-amber-50 text-amber-950`}>
+          <strong>{activeNonWorkingDay.day_date}</strong> — dam olish / bayram kuni ({activeNonWorkingDay.reason}). Bu kunda davomat olinmagan bo&apos;lsa ham qoldirish deb hisoblanmaydi.
+        </div>
+      )}
       {dutyReady && (meOnDuty
         ? <div className={`${BOX} border-emerald-200 bg-emerald-50/90 text-emerald-800`}>Bugun sizning navbatchilik kuningiz. Davomat belgilashingiz mumkin.</div>
         : <div className={`${BOX} border-amber-200 bg-amber-50/90 text-amber-900`}>Bugun sizning navbatchilik kuningiz emas. Davomatni faqat ko'rishingiz mumkin.</div>)}
