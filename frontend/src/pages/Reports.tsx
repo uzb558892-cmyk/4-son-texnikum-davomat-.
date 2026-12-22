@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { groupsService, reportsService } from '../services';
 import { db } from '../services/supabase';
+import { listNonWorkingDays, getNonWorkingReason, type NonWorkingDay } from '../services/nonWorkingDaysService';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
 import { PremiumGate } from '../components/PremiumGate';
@@ -52,6 +53,20 @@ export default function Reports() {
   const [slotMatrix, setSlotMatrix] = useState<Record<string, Record<string, DayMark>>>({});
   const [dailyParas, setDailyParas] = useState<number[]>([1, 2, 3]);
 
+  const [holidays, setHolidays] = useState<NonWorkingDay[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    listNonWorkingDays(activeOrganizationId)
+      .then((rows) => {
+        if (active) setHolidays(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activeOrganizationId]);
+
   const groups = useAsync(() => groupsService.list(false, activeOrganizationId), [activeOrganizationId], { cacheKey: 'groups:' + activeOrganizationId });
   const report = useAsync(
     () => reportsService.get({ period, date, groupBy, groupId: groupId || undefined }, activeOrganizationId),
@@ -74,14 +89,35 @@ export default function Reports() {
     };
   });
 
+  const isOffSlot = (slotKey: string): boolean => {
+    if (slotKey.startsWith('w_')) {
+      const iso = slotKey.slice(2);
+      return Boolean(getNonWorkingReason(iso, holidays));
+    }
+    if (slotKey.startsWith('d_')) {
+      const dayNum = Number(slotKey.slice(2));
+      const iso = `${String(yearNum).padStart(4, '0')}-${String(monthNum).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+      return Boolean(getNonWorkingReason(iso, holidays));
+    }
+    return false;
+  };
+
   const slotCols: SlotCol[] = !isStudentView
     ? []
     : period === 'daily'
     ? dailyParas.map((p) => ({ key: `p_${p}`, label: `${p}-para` }))
     : period === 'weekly'
-    ? weekDays.map((w) => ({ key: `w_${w.iso}`, label: w.short }))
+    ? weekDays.map((w) => ({
+        key: `w_${w.iso}`,
+        label: getNonWorkingReason(w.iso, holidays) ? `${w.short} (Dam)` : w.short,
+      }))
     : period === 'monthly'
-    ? Array.from({ length: daysInMonth }, (_, i) => ({ key: `d_${i + 1}`, label: String(i + 1) }))
+    ? Array.from({ length: daysInMonth }, (_, i) => {
+        const dayNum = i + 1;
+        const iso = `${String(yearNum).padStart(4, '0')}-${String(monthNum).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        const off = Boolean(getNonWorkingReason(iso, holidays));
+        return { key: `d_${dayNum}`, label: off ? `${dayNum}*` : String(dayNum) };
+      })
     : MONTH_LABELS.map((mLabel, idx) => ({ key: `m_${idx + 1}`, label: mLabel }));
 
   useEffect(() => {
@@ -356,13 +392,16 @@ export default function Reports() {
     header: c.label,
     render: (r: ReportRow) => {
       const mark = getSlotMark(r, c.key);
+      const off = isOffSlot(c.key);
       const cls =
         mark === '+'
           ? 'tabular-nums font-bold text-emerald-700'
           : mark === '-'
           ? 'tabular-nums font-bold text-rose-600'
+          : off
+          ? 'rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800'
           : 'text-slate-400';
-      return <span className={cls}>{mark}</span>;
+      return <span className={cls}>{mark === '·' && off ? 'Dam' : mark}</span>;
     }
   }));
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { attendanceService, groupsService, studentsService } from '../services';
-import { listNonWorkingDays, type NonWorkingDay } from '../services/nonWorkingDaysService';
+import { listNonWorkingDays, getNonWorkingReason, type NonWorkingDay } from '../services/nonWorkingDaysService';
 import { dutyService, todayTashkent } from '../services/dutyService';
 import { useAuth } from '../context/AuthContext';
 import { PremiumGate } from '../components/PremiumGate';
@@ -51,8 +51,8 @@ export default function Attendance() {
     };
   }, [activeOrganizationId]);
 
-  const activeNonWorkingDay = useMemo(
-    () => nonWorkingDays.find((d) => d.day_date === date),
+  const activeNonWorkingReason = useMemo(
+    () => getNonWorkingReason(date, nonWorkingDays),
     [nonWorkingDays, date]
   );
 
@@ -135,9 +135,9 @@ export default function Attendance() {
     <PremiumGate featureName="Davomat" userId={user?.id} userEmail={user?.email}>
     <>
       <PageHeader title="Davomat" subtitle={canEdit ? "Sana va guruhni tanlab, o'quvchilarni belgilang" : "Davomatni ko'rish"} />
-      {activeNonWorkingDay && (
+      {activeNonWorkingReason && (
         <div className={`${BOX} border-amber-300 bg-amber-50 text-amber-950`}>
-          <strong>{activeNonWorkingDay.day_date}</strong> — dam olish / bayram kuni ({activeNonWorkingDay.reason}). Bu kunda davomat olinmagan bo&apos;lsa ham qoldirish deb hisoblanmaydi.
+          <strong>{date}</strong> — dam olish kuni ({activeNonWorkingReason}). Bu kunda davomat olinmagan bo&apos;lsa ham qoldirish deb hisoblanmaydi.
         </div>
       )}
       {dutyReady && (meOnDuty

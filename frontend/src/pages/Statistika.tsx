@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { groupsService } from '../services';
 import { statistikaService, type GroupStatRow } from '../services/statistikaService';
+import { listNonWorkingDays, countNonWorkingDaysInRange } from '../services/nonWorkingDaysService';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
 import { useOrganization } from '../context/OrganizationContext';
@@ -54,6 +55,16 @@ export default function Statistika() {
   const groups = useAsync(
     () => groupsService.list(false, activeOrganizationId),
     [activeOrganizationId]
+  );
+
+  const holidays = useAsync(
+    () => listNonWorkingDays(activeOrganizationId),
+    [activeOrganizationId]
+  );
+
+  const nonWorkingCount = useMemo(
+    () => countNonWorkingDaysInRange(from, to, holidays.data ?? []),
+    [from, to, holidays.data]
   );
 
   const stats = useAsync(
@@ -243,6 +254,11 @@ export default function Statistika() {
 
         {groupId && (
           <>
+            {nonWorkingCount > 0 && (
+              <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm font-medium text-amber-950">
+                Tanlangan davrda <strong>{nonWorkingCount} ta</strong> dam olish / yakshanba kuni bor. Bu kunlarda olinmagan davomat qoldirish sifatida hisoblanmaydi.
+              </div>
+            )}
             <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
               <StatCard label="Davomat foizi" value={`${attendance}%`} sub="Kelganlar / belgilangan holatlar" icon="📊" tone="blue" />
               <StatCard label="Keldi" value={sum.present} sub="Kelgan holatlar soni" icon="✅" tone="green" />

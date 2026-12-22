@@ -31,6 +31,38 @@ function getDatesInRange(startDate: string, endDate: string): string[] {
   return dates;
 }
 
+export function isSundayIso(isoDate: string): boolean {
+  const dt = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return false;
+  return dt.getUTCDay() === 0;
+}
+
+export function getNonWorkingReason(
+  isoDate: string,
+  holidays: NonWorkingDay[]
+): string | null {
+  const found = holidays.find((h) => h.day_date === isoDate);
+  if (found) return found.reason || 'Bayram / dam olish kuni';
+  if (isSundayIso(isoDate)) return 'Haftalik dam olish kuni (Yakshanba)';
+  return null;
+}
+
+export function countNonWorkingDaysInRange(
+  fromIso: string,
+  toIso: string,
+  holidays: NonWorkingDay[]
+): number {
+  if (!fromIso || !toIso || fromIso > toIso) return 0;
+  const holidaySet = new Set(holidays.map((h) => h.day_date));
+  let count = 0;
+  for (const d of getDatesInRange(fromIso, toIso)) {
+    if (holidaySet.has(d) || isSundayIso(d)) {
+      count++;
+    }
+  }
+  return count;
+}
+
 export async function listNonWorkingDays(orgId?: string | null): Promise<NonWorkingDay[]> {
   const client = getClient();
   let query = client
@@ -103,6 +135,7 @@ export async function deleteNonWorkingDay(id: string): Promise<void> {
 }
 
 export async function isNonWorkingDay(dayDate: string, orgId?: string | null): Promise<boolean> {
+  if (isSundayIso(dayDate)) return true;
   const client = getClient();
   let query = client
     .from('non_working_days')
