@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   listNonWorkingDays,
   addNonWorkingDayRange,
@@ -9,6 +9,32 @@ import { Field, Input } from './Fields';
 import Button from './Button';
 import { errorMessage } from '../utils/format';
 
+interface QuickPreset {
+  label: string;
+  start: string;
+  end: string;
+  reason: string;
+}
+
+function getQuickPresets(): QuickPreset[] {
+  const year = new Date().getFullYear();
+  const nextYear = year + 1;
+  return [
+    {
+      label: `Yangi yil (${nextYear}-01-01)`,
+      start: `${nextYear}-01-01`,
+      end: `${nextYear}-01-01`,
+      reason: 'Yangi yil bayrami',
+    },
+    {
+      label: `Yangi yil ta'tili (${nextYear}-01-01 — 01-05)`,
+      start: `${nextYear}-01-01`,
+      end: `${nextYear}-01-05`,
+      reason: "Yangi yil ta'tili",
+    },
+  ];
+}
+
 export default function NonWorkingDaysSettings() {
   const [items, setItems] = useState<NonWorkingDay[]>([]);
   const [loading, setLoading] = useState(true);
@@ -17,6 +43,16 @@ export default function NonWorkingDaysSettings() {
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('Bayram kuni');
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const presets = useMemo(() => getQuickPresets(), []);
+
+  const upcomingItems = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return [...items]
+      .filter((i) => i.day_date >= today)
+      .sort((a, b) => a.day_date.localeCompare(b.day_date))
+      .slice(0, 3);
+  }, [items]);
 
   async function load() {
     setLoading(true);
@@ -34,21 +70,20 @@ export default function NonWorkingDaysSettings() {
     void load();
   }, []);
 
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    if (!startDate) {
+  async function applyRange(sDate: string, eDate: string, labelReason: string) {
+    if (!sDate) {
       setMsg({ text: 'Iltimos, boshlanish sanasini tanlang', ok: false });
       return;
     }
-    const targetEnd = endDate || startDate;
-    if (targetEnd < startDate) {
+    const targetEnd = eDate || sDate;
+    if (targetEnd < sDate) {
       setMsg({ text: "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas", ok: false });
       return;
     }
     setSaving(true);
     setMsg(null);
     try {
-      const added = await addNonWorkingDayRange(startDate, targetEnd, reason);
+      const added = await addNonWorkingDayRange(sDate, targetEnd, labelReason);
       await load();
       setStartDate('');
       setEndDate('');
@@ -56,8 +91,8 @@ export default function NonWorkingDaysSettings() {
       setMsg({
         text:
           added.length > 1
-            ? `${added.length} ta kun muvaffaqiyatli qo'shildi`
-            : "Dam olish kuni muvaffaqiyatli qo'shildi",
+            ? `${added.length} ta kun muvaffaqiyatli qo'shildi (${labelReason})`
+            : `Dam olish kuni qo'shildi (${labelReason})`,
         ok: true,
       });
     } catch (err) {
@@ -65,6 +100,11 @@ export default function NonWorkingDaysSettings() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    await applyRange(startDate, endDate || startDate, reason);
   }
 
   async function handleDelete(id: string) {
@@ -80,12 +120,54 @@ export default function NonWorkingDaysSettings() {
 
   return (
     <div className="card mt-4 p-5">
-      <h2 className="mb-1 text-sm font-bold tracking-wide text-slate-800 uppercase">
-        Dam olish va bayram kunlari
-      </h2>
-      <p className="mb-4 text-xs text-slate-500">
-        Bitta kun yoki sana oralig&apos;ini (dan — gacha) belgilang. Belgilangan kunlarda davomat olinmagan bo&apos;lsa, xato yoki dars qoldirish sifatida hisoblanmaydi.
-      </p>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-bold tracking-wide text-slate-800 uppercase">
+            Dam olish va bayram kunlari
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Bitta kun yoki sana oralig&apos;ini (dan — gacha) belgilang. Yakshanba kunlari avtomatik dam olish hisoblanadi.
+          </p>
+        </div>
+        <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-200">
+          Jami: {items.length} kun
+        </span>
+      </div>
+
+      {upcomingItems.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50 to-orange-50/70 p-3.5">
+          <div className="mb-2 text-xs font-bold tracking-wide text-amber-900 uppercase">
+            Yaqinlashayotgan dam olish kunlari
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {upcomingItems.map((u) => (
+              <span
+                key={u.id}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 shadow-2xs ring-1 ring-amber-200/80"
+              >
+                <span>{u.day_date}</span>
+                <span className="text-amber-500">•</span>
+                <span className="font-medium text-slate-700">{u.reason}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-slate-500">Tezkor qo&apos;shish:</span>
+        {presets.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            disabled={saving}
+            onClick={() => void applyRange(p.start, p.end, p.reason)}
+            className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-100 disabled:opacity-50"
+          >
+            + {p.label}
+          </button>
+        ))}
+      </div>
 
       <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
         <Field label="Sanadan">
