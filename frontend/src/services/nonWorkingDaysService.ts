@@ -15,6 +15,22 @@ function getClient() {
   return supabase;
 }
 
+function getDatesInRange(startDate: string, endDate: string): string[] {
+  const dates: string[] = [];
+  const start = new Date(`${startDate}T00:00:00Z`);
+  const end = new Date(`${endDate}T00:00:00Z`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new Error("Sana noto'g'ri kiritilgan");
+  }
+  if (end < start) {
+    throw new Error("Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas");
+  }
+  for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+    dates.push(d.toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
 export async function listNonWorkingDays(orgId?: string | null): Promise<NonWorkingDay[]> {
   const client = getClient();
   let query = client
@@ -49,6 +65,31 @@ export async function addNonWorkingDay(
 
   if (error) throw error;
   return data as NonWorkingDay;
+}
+
+export async function addNonWorkingDayRange(
+  startDate: string,
+  endDate: string,
+  reason: string,
+  orgId?: string | null
+): Promise<NonWorkingDay[]> {
+  const client = getClient();
+  const dates = getDatesInRange(startDate, endDate || startDate);
+  const cleanReason = reason.trim() || 'Dam olish kuni';
+
+  const rows = dates.map((day_date) => ({
+    day_date,
+    reason: cleanReason,
+    org_id: orgId ?? null,
+  }));
+
+  const { data, error } = await client
+    .from('non_working_days')
+    .upsert(rows, { onConflict: 'org_id,day_date' })
+    .select('id, org_id, day_date, reason, created_at');
+
+  if (error) throw error;
+  return (data ?? []) as NonWorkingDay[];
 }
 
 export async function deleteNonWorkingDay(id: string): Promise<void> {

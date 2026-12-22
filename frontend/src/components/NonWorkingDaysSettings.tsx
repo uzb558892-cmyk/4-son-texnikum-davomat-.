@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   listNonWorkingDays,
-  addNonWorkingDay,
+  addNonWorkingDayRange,
   deleteNonWorkingDay,
   type NonWorkingDay,
 } from '../services/nonWorkingDaysService';
@@ -13,7 +13,8 @@ export default function NonWorkingDaysSettings() {
   const [items, setItems] = useState<NonWorkingDay[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [dayDate, setDayDate] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('Bayram kuni');
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
@@ -35,18 +36,30 @@ export default function NonWorkingDaysSettings() {
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    if (!dayDate) {
-      setMsg({ text: 'Iltimos, sanani tanlang', ok: false });
+    if (!startDate) {
+      setMsg({ text: 'Iltimos, boshlanish sanasini tanlang', ok: false });
+      return;
+    }
+    const targetEnd = endDate || startDate;
+    if (targetEnd < startDate) {
+      setMsg({ text: "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas", ok: false });
       return;
     }
     setSaving(true);
     setMsg(null);
     try {
-      const created = await addNonWorkingDay(dayDate, reason);
-      setItems((prev) => [created, ...prev].sort((a, b) => b.day_date.localeCompare(a.day_date)));
-      setDayDate('');
+      const added = await addNonWorkingDayRange(startDate, targetEnd, reason);
+      await load();
+      setStartDate('');
+      setEndDate('');
       setReason('Dam olish kuni');
-      setMsg({ text: "Dam olish kuni muvaffaqiyatli qo'shildi", ok: true });
+      setMsg({
+        text:
+          added.length > 1
+            ? `${added.length} ta kun muvaffaqiyatli qo'shildi`
+            : "Dam olish kuni muvaffaqiyatli qo'shildi",
+        ok: true,
+      });
     } catch (err) {
       setMsg({ text: errorMessage(err), ok: false });
     } finally {
@@ -71,16 +84,24 @@ export default function NonWorkingDaysSettings() {
         Dam olish va bayram kunlari
       </h2>
       <p className="mb-4 text-xs text-slate-500">
-        Belgilangan kunlarda davomat olinmagan bo&apos;lsa, xato yoki dars qoldirish sifatida hisoblanmaydi.
+        Bitta kun yoki sana oralig&apos;ini (dan — gacha) belgilang. Belgilangan kunlarda davomat olinmagan bo&apos;lsa, xato yoki dars qoldirish sifatida hisoblanmaydi.
       </p>
 
-      <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-3 sm:items-end">
-        <Field label="Sana">
+      <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+        <Field label="Sanadan">
           <Input
             type="date"
-            value={dayDate}
-            onChange={(e) => setDayDate(e.target.value)}
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
             required
+          />
+        </Field>
+        <Field label="Sanagacha (ixtiyoriy)">
+          <Input
+            type="date"
+            value={endDate}
+            min={startDate || undefined}
+            onChange={(e) => setEndDate(e.target.value)}
           />
         </Field>
         <Field label="Sabab / Nomi">
@@ -88,12 +109,12 @@ export default function NonWorkingDaysSettings() {
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Masalan: Bayram, Tadbir, Dam olish"
+            placeholder="Masalan: Ta'til, Bayram"
           />
         </Field>
         <div className="sm:pb-0.5">
-          <Button type="submit" disabled={saving || !dayDate} className="w-full sm:w-auto">
-            {saving ? "Qo'shilmoqda..." : "Kun qo'shish"}
+          <Button type="submit" disabled={saving || !startDate} className="w-full sm:w-auto">
+            {saving ? "Qo'shilmoqda..." : "Qo'shish"}
           </Button>
         </div>
       </form>
