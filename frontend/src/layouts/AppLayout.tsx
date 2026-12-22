@@ -13,7 +13,7 @@ import { canUseAssistant } from '../utils/aiAccess';
 
 interface NavItem { to: string; label: string; short?: string; icon: string; roles: Role[] }
 
-const ALL: Role[] = ['admin', 'group_leader', 'manaviyatchi', 'direktor', 'navbatchi'];
+const ALL: Role[] = ['admin', 'group_leader', 'manaviyatchi', 'direktor', 'navbatchi', 'davomatchi'];
 
 const NAV: NavItem[] = [
   { to: '/admin', label: 'Bosh sahifa', icon: 'home', roles: ['admin', 'manaviyatchi', 'direktor'] },
@@ -29,6 +29,7 @@ const NAV: NavItem[] = [
   { to: '/navbatchilar', label: 'Navbatchilar jadvali', icon: 'users', roles: ['admin', 'manaviyatchi', 'direktor'] },
   { to: '/foydalanuvchilar', label: 'Foydalanuvchilar', icon: 'users', roles: ['admin'] },
   { to: '/ai-yordamchi', label: 'AI yordamchi', icon: 'report', roles: ['admin', 'direktor'] },
+  { to: '/chat', label: 'Umumiy chat', icon: 'chat', roles: ALL },
   { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings', roles: ALL }
 ];
 

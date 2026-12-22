@@ -21,6 +21,7 @@ const Reports = lazy(() => import('./pages/Reports'));
 const Users = lazy(() => import('./pages/Users'));
 const Assistant = lazy(() => import('./pages/Assistant'));
 const Settings = lazy(() => import('./pages/Settings'));
+const Chat = lazy(() => import('./pages/Chat'));
 const ParentPage = lazy(() => import('./pages/ParentPage'));
 const DutySchedule = lazy(() => import('./pages/DutySchedule'));
 const Statistika = lazy(() => import('./pages/Statistika'));
@@ -80,6 +81,7 @@ export default function App() {
               <Route path="/ogohlantirishlar" element={<Warnings />} />
               <Route path="/hisobotlar" element={<Reports />} />
               <Route path="/sozlamalar" element={<Settings />} />
+              <Route path="/chat" element={<Chat />} />
               <Route element={<ProtectedRoute roles={['admin', 'navbatchi', 'davomatchi']} />}>
                 <Route path="/davomat-belgilash" element={<QuickAttendance />} />
               </Route>
