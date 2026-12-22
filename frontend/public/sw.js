@@ -5,7 +5,7 @@ const ASSETS = 'davomat-assets-' + VERSION;
 const DATA = 'davomat-data-' + VERSION;
 const KEEP = [SHELL, ASSETS, DATA];
 // Faqat shu jadvallar o'qilishi telefonda saqlanadi (har foydalanuvchi uchun alohida)
-const DATA_RE = /\/rest\/v1\/(groups|students_overview|students|duty_schedule|duty_weekly)(\?|$)/;
+const DATA_RE = /\/rest\/v1\/(groups|groups_overview|students_overview|students|duty_schedule|duty_weekly)(\?|$)/;
 
 self.addEventListener('install', () => {
   self.skipWaiting();
