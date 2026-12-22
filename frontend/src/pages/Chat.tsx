@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
   type TouchEvent,
 } from 'react';
-import PageHeader from '../components/PageHeader';
 import { Toast } from '../components/Feedback';
 import { useAuth } from '../context/AuthContext';
 import { useOrganization } from '../context/OrganizationContext';
@@ -118,7 +117,7 @@ function Bubble({
       <div
         className={cx(
           'pointer-events-none absolute top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full text-xs transition-opacity duration-150',
-          mine ? 'right-[calc(85%+8px)] sm:right-[calc(65%+10px)]' : 'left-1',
+          mine ? 'right-[calc(86%+8px)] sm:right-[calc(68%+10px)]' : 'left-1',
           offsetX > 10 ? 'opacity-100 bg-[#2aabee] text-white' : 'opacity-0'
         )}
         style={{ transform: `translateY(-50%) translateX(${Math.min(offsetX * 0.3, 18)}px)` }}
@@ -137,13 +136,13 @@ function Bubble({
           transition: swiping ? 'none' : 'transform 160ms ease-out',
         }}
         className={cx(
-          'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 shadow-2xs sm:max-w-[65%]',
+          'w-fit max-w-[86%] rounded-2xl px-3.5 py-2.5 shadow-2xs sm:max-w-[68%]',
           mine
             ? 'bg-[#2aabee] text-white rounded-br-xs'
             : 'bg-white text-slate-900 rounded-bl-xs border border-slate-200/80'
         )}
       >
-        <div className="mb-0.5 flex items-center justify-between gap-2.5">
+        <div className="mb-1 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className={cx('truncate text-xs font-bold', mine ? 'text-white' : 'text-indigo-700')}>
               {mine ? 'Siz' : message.sender_name}
@@ -161,7 +160,7 @@ function Bubble({
             type="button"
             onClick={() => onSelectReply(buildReplyMeta())}
             className={cx(
-              'shrink-0 text-[11px] font-medium opacity-75 hover:opacity-100',
+              'shrink-0 text-[11px] font-medium opacity-80 hover:opacity-100',
               mine ? 'text-white' : 'text-slate-500'
             )}
           >
@@ -172,7 +171,7 @@ function Bubble({
         {pinMeta && (
           <div
             className={cx(
-              'mb-1 rounded-lg px-2 py-1 text-[11px] font-medium',
+              'mb-1.5 rounded-lg px-2 py-1 text-[11px] font-medium',
               mine ? 'bg-white/15 text-amber-100' : 'bg-amber-50 text-amber-800 border border-amber-200/70'
             )}
           >
@@ -185,7 +184,7 @@ function Bubble({
             type="button"
             onClick={() => onJumpToMessage(replyTo.id)}
             className={cx(
-              'mb-1 block w-full rounded-lg border-l-2 px-2 py-1 text-left text-xs',
+              'mb-1.5 block w-full rounded-lg border-l-2 px-2.5 py-1 text-left text-xs',
               mine
                 ? 'border-white bg-white/15 text-white'
                 : 'border-[#2aabee] bg-slate-100 text-slate-700'
@@ -196,11 +195,11 @@ function Bubble({
           </button>
         )}
 
-        <div className="text-[15px] leading-[1.4] whitespace-pre-wrap break-words">{text}</div>
+        <div className="text-[15px] leading-[1.45] whitespace-pre-wrap break-words">{text}</div>
 
         <div
           className={cx(
-            'mt-1 flex items-center justify-end gap-2 text-[10px] leading-none',
+            'mt-1 flex items-center justify-end gap-2 text-[10.5px] leading-none',
             mine ? 'text-white/80' : 'text-slate-400'
           )}
         >
@@ -209,12 +208,7 @@ function Bubble({
         </div>
       </div>
 
-      <div
-        className={cx(
-          'mt-1 flex items-center gap-2.5 px-1 text-[10.5px]',
-          mine ? 'justify-end text-slate-500' : 'justify-start text-slate-500'
-        )}
-      >
+      <div className="mt-1 flex items-center gap-2.5 px-1 text-[10.5px] text-slate-500">
         <button type="button" onClick={() => onCopyText(text)} className="hover:text-slate-800">
           Nusxa
         </button>
@@ -458,14 +452,13 @@ export default function Chat() {
   const canDelete = (m: ChatMessage) => !!user && (m.sender_id === user.id || user.role === 'admin');
 
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] min-h-[420px] flex-col lg:h-[calc(100vh-11rem)]">
-      <PageHeader title="Umumiy chat" subtitle="Xabarni o'ngga surib javob bering" />
-
+    <div className="flex h-[calc(100dvh-6.2rem)] min-h-[500px] flex-col lg:h-[calc(100vh-6.5rem)]">
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#eef2f7] shadow-xs">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-4 py-2 text-xs text-slate-600">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-4 py-2.5 text-xs sm:text-sm text-slate-600">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-            <span className="truncate font-medium text-slate-700">{filteredList.length} ta xabar</span>
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
+            <span className="truncate font-bold text-slate-800">Umumiy chat</span>
+            <span className="truncate text-slate-400">• {filteredList.length} ta</span>
           </div>
           <button
             type="button"
