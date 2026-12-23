@@ -316,6 +316,7 @@ export default function Chat() {
   const [replyTo, setReplyTo] = useState<ReplyMeta | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pinnedOverride, setPinnedOverride] = useState<PinMeta | null>(null);
+  const pendingBodiesRef = useRef<Record<string, { body: string; until: number }>>({});
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
 
@@ -333,7 +334,15 @@ export default function Chat() {
     async (silent = false, targetLimit = limit) => {
       if (!silent) setLoading(true);
       try {
-        const rows = await chatService.list(targetLimit, activeOrganizationId);
+        const now = Date.now();
+        for (const [k, v] of Object.entries(pendingBodiesRef.current)) {
+          if (v.until <= now) delete pendingBodiesRef.current[k];
+        }
+        const rawRows = await chatService.list(targetLimit, activeOrganizationId);
+        const rows = rawRows.map((row) => {
+          const pending = pendingBodiesRef.current[row.id];
+          return pending && pending.until > now ? { ...row, body: pending.body } : row;
+        });
         setMessages((prev) => {
           const same =
             prev.length === rows.length &&
@@ -357,7 +366,7 @@ export default function Chat() {
     } catch {}
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') void loadMessages(true, limit);
-    }, 1000);
+    }, 2500);
     return () => {
       unsubscribe();
       window.clearInterval(interval);
@@ -437,14 +446,31 @@ export default function Chat() {
 
   const handleToggleReaction = useCallback(
     async (msg: ChatMessage, emoji: ReactionEmoji) => {
+      const parsed = parseMessageBody(msg.body);
+      const current = parsed.reactions[emoji] ?? 0;
+      const nextBody = msg.body.includes(`[[react:`)
+        ? msg.body.replace(
+            /\r?\n\[\[react:[^\]]*\]\]$/,
+            current > 0
+              ? ''
+              : `\n[[react:${emoji}:1]]`
+          )
+        : `${msg.body}\n[[react:${emoji}:1]]`;
+
+      pendingBodiesRef.current[msg.id] = { body: nextBody, until: Date.now() + 8000 };
+      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, body: nextBody } : m)));
+
       try {
         const updated = await chatService.toggleReaction(msg, emoji);
+        pendingBodiesRef.current[msg.id] = { body: updated.body, until: Date.now() + 5000 };
         setMessages((prev) => prev.map((m) => (m.id === msg.id ? updated : m)));
       } catch (err) {
+        delete pendingBodiesRef.current[msg.id];
         notify(errorMessage(err), 'err');
+        void loadMessages(true, limit);
       }
     },
-    []
+    [limit, loadMessages]
   );
 
   const handleCopyText = useCallback(async (value: string) => {
