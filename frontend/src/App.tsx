@@ -43,7 +43,7 @@ function warmPages() {
 }
 const idleCb = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
 if (idleCb) idleCb(warmPages, { timeout: 5000 });
-else setTimeout(warmPages, 3000);
+else setTimeout(() => { if (document.visibilityState === 'visible') warmPages(); }, 7000);
 
 const HOME: Record<Role, string> = {
   admin: '/admin',

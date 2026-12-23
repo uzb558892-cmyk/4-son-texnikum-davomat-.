@@ -370,7 +370,7 @@ export default function Chat() {
     } catch {}
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') void loadMessages(true, limit);
-    }, 4000);
+    }, 8000);
     return () => {
       unsubscribe();
       window.clearInterval(interval);
