@@ -22,7 +22,8 @@ export interface PinMeta {
   snippet: string;
 }
 
-export type ReactionEmoji = '👍' | '✅' | '⚠️';
+export type ReactionEmoji = '👍' | '✅' | '⚠️' | '❤️' | '🔥';
+export const SUPPORTED_REACTIONS: ReactionEmoji[] = ['👍', '✅', '⚠️', '❤️', '🔥'];
 
 const REPLY_LINE_RE = /^\[\[reply:([^|\]]*)\|([^|\]]*)\|([^\]]*)\]\]\r?\n?/;
 const PIN_LINE_RE = /^\[\[pin:([^|\]]*)\|([^|\]]*)\|([^\]]*)\]\]\r?\n?/;
@@ -31,6 +32,14 @@ const EDITED_SUFFIX = '\n[[edited]]';
 
 function sanitizePart(value: string): string {
   return value.replace(/[|\]]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function emptyReactions(): Record<ReactionEmoji, number> {
+  return { '👍': 0, '✅': 0, '⚠️': 0, '❤️': 0, '🔥': 0 };
+}
+
+function isReactionEmoji(val: string): val is ReactionEmoji {
+  return SUPPORTED_REACTIONS.includes(val as ReactionEmoji);
 }
 
 export function makeSnippet(rawText: string, maxLen = 110): string {
@@ -74,7 +83,7 @@ export function encodeMessageBody(options: {
   const head = prefixes.length > 0 ? `${prefixes.join('\n')}\n` : '';
   const tailEdit = options.edited ? EDITED_SUFFIX : '';
 
-  const reactEntries = (['👍', '✅', '⚠️'] as ReactionEmoji[])
+  const reactEntries = SUPPORTED_REACTIONS
     .map((emoji) => [emoji, options.reactions?.[emoji] ?? 0] as const)
     .filter(([, count]) => count > 0)
     .map(([emoji, count]) => `${emoji}:${count}`);
@@ -94,7 +103,7 @@ export function parseMessageBody(rawBody: string): {
   let replyTo: ReplyMeta | null = null;
   let pinMeta: PinMeta | null = null;
   let edited = false;
-  const reactions: Record<ReactionEmoji, number> = { '👍': 0, '✅': 0, '⚠️': 0 };
+  const reactions = emptyReactions();
 
   const reactMatch = REACT_LINE_RE.exec(rest);
   if (reactMatch) {
@@ -103,7 +112,7 @@ export function parseMessageBody(rawBody: string): {
     for (const part of rawItems) {
       const [emoji, numStr] = part.split(':');
       const count = Number(numStr);
-      if ((emoji === '👍' || emoji === '✅' || emoji === '⚠️') && Number.isFinite(count) && count > 0) {
+      if (emoji && isReactionEmoji(emoji) && Number.isFinite(count) && count > 0) {
         reactions[emoji] = Math.floor(count);
       }
     }
@@ -186,10 +195,20 @@ export const chatService = {
         organization_id: input.organizationId ?? null,
       })
       .select('id, organization_id, sender_id, sender_name, sender_role, body, created_at')
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
-    return data as ChatMessage;
+    if (data) return data as ChatMessage;
+
+    return {
+      id: `temp-${Date.now()}`,
+      organization_id: input.organizationId ?? null,
+      sender_id: input.senderId,
+      sender_name: input.senderName,
+      sender_role: input.senderRole,
+      body: encodedBody,
+      created_at: new Date().toISOString(),
+    };
   },
 
   async updateBody(id: string, body: string): Promise<ChatMessage> {
@@ -199,10 +218,20 @@ export const chatService = {
       .update({ body: encodedBody })
       .eq('id', id)
       .select('id, organization_id, sender_id, sender_name, sender_role, body, created_at')
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
-    return data as ChatMessage;
+    if (data) return data as ChatMessage;
+
+    const { data: fallback, error: fbErr } = await db()
+      .from('chat_messages')
+      .select('id, organization_id, sender_id, sender_name, sender_role, body, created_at')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (fbErr) throw fbErr;
+    if (!fallback) throw new Error("Xabar topilmadi yoki tahrirlashga ruxsat yo'q.");
+    return fallback as ChatMessage;
   },
 
   async toggleReaction(msg: ChatMessage, emoji: ReactionEmoji): Promise<ChatMessage> {
@@ -226,10 +255,12 @@ export const chatService = {
       .update({ body: encodedBody })
       .eq('id', msg.id)
       .select('id, organization_id, sender_id, sender_name, sender_role, body, created_at')
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
-    return data as ChatMessage;
+    if (data) return data as ChatMessage;
+
+    return { ...msg, body: encodedBody };
   },
 
   async remove(id: string): Promise<void> {

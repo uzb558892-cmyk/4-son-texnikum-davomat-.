@@ -15,6 +15,7 @@ import {
   chatService,
   makeSnippet,
   parseMessageBody,
+  SUPPORTED_REACTIONS,
   type ChatMessage,
   type PinMeta,
   type ReactionEmoji,
@@ -26,7 +27,6 @@ import type { Role } from '../types';
 
 const SWIPE_TRIGGER_PX = 52;
 const SWIPE_MAX_PX = 72;
-const REACTIONS: ReactionEmoji[] = ['👍', '✅', '⚠️'];
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
@@ -73,9 +73,15 @@ function Bubble({
 }: BubbleProps) {
   const [offsetX, setOffsetX] = useState(0);
   const [swiping, setSwiping] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const startXRef = useRef<number | null>(null);
   const startYRef = useRef<number | null>(null);
   const lockedHorizontalRef = useRef<boolean | null>(null);
+
+  const activeReactions = useMemo(
+    () => SUPPORTED_REACTIONS.filter((emoji) => (reactions[emoji] ?? 0) > 0),
+    [reactions]
+  );
 
   const buildReplyMeta = (): ReplyMeta => ({
     id: message.id,
@@ -131,6 +137,35 @@ function Bubble({
       >
         ↩
       </div>
+
+      {pickerOpen && (
+        <div
+          className={cx(
+            'mb-1.5 flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 shadow-sm',
+            mine ? 'self-end' : 'self-start'
+          )}
+        >
+          {SUPPORTED_REACTIONS.map((emoji) => {
+            const active = (reactions[emoji] ?? 0) > 0;
+            return (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  onToggleReaction(message, emoji);
+                  setPickerOpen(false);
+                }}
+                className={cx(
+                  'flex h-7 w-7 items-center justify-center rounded-full text-sm transition-transform active:scale-90',
+                  active ? 'bg-sky-100 ring-1 ring-[#2aabee]' : 'hover:bg-slate-100'
+                )}
+              >
+                {emoji}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div
         onTouchStart={handleTouchStart}
@@ -203,6 +238,27 @@ function Bubble({
 
         <div className="text-[15px] leading-[1.45] whitespace-pre-wrap break-words">{text}</div>
 
+        {activeReactions.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {activeReactions.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => onToggleReaction(message, emoji)}
+                className={cx(
+                  'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none transition-colors',
+                  mine
+                    ? 'bg-white/25 text-white hover:bg-white/35'
+                    : 'bg-sky-50 text-[#1d8ac7] border border-sky-200/80 hover:bg-sky-100'
+                )}
+              >
+                <span>{emoji}</span>
+                <span>{reactions[emoji]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         <div
           className={cx(
             'mt-1 flex items-center justify-end gap-2 text-[10.5px] leading-none',
@@ -214,25 +270,17 @@ function Bubble({
         </div>
       </div>
 
-      <div className="mt-1 flex flex-wrap items-center gap-2 px-1 text-[10.5px] text-slate-500">
-        {REACTIONS.map((emoji) => {
-          const count = reactions[emoji] ?? 0;
-          return (
-            <button
-              key={emoji}
-              type="button"
-              onClick={() => onToggleReaction(message, emoji)}
-              className={cx(
-                'rounded-full px-1.5 py-0.5 leading-none transition-colors',
-                count > 0
-                  ? 'bg-sky-100 text-sky-900 font-semibold'
-                  : 'hover:bg-slate-200/70 text-slate-600'
-              )}
-            >
-              {emoji}{count > 0 ? ` ${count}` : ''}
-            </button>
-          );
-        })}
+      <div className="mt-1 flex items-center gap-2.5 px-1 text-[10.5px] text-slate-500">
+        <button
+          type="button"
+          onClick={() => setPickerOpen((prev) => !prev)}
+          className={cx(
+            'rounded-full px-1.5 py-0.5 font-medium transition-colors',
+            pickerOpen ? 'bg-sky-100 text-[#1d8ac7]' : 'hover:bg-slate-200/70 hover:text-slate-800'
+          )}
+        >
+          + Reaksiya
+        </button>
         <button type="button" onClick={() => onCopyText(text)} className="hover:text-slate-800">
           Nusxa
         </button>
