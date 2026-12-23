@@ -324,6 +324,7 @@ export default function Chat() {
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const prevCountRef = useRef(0);
+  const loadingInFlightRef = useRef(false);
 
   const notify = (m: string, t: 'ok' | 'err' = 'ok') => {
     setToast({ m, t });
@@ -332,6 +333,8 @@ export default function Chat() {
 
   const loadMessages = useCallback(
     async (silent = false, targetLimit = limit) => {
+      if (silent && loadingInFlightRef.current) return;
+      loadingInFlightRef.current = true;
       if (!silent) setLoading(true);
       try {
         const now = Date.now();
@@ -352,6 +355,7 @@ export default function Chat() {
       } catch (e) {
         if (!silent) notify(errorMessage(e), 'err');
       } finally {
+        loadingInFlightRef.current = false;
         if (!silent) setLoading(false);
       }
     },
@@ -366,7 +370,7 @@ export default function Chat() {
     } catch {}
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') void loadMessages(true, limit);
-    }, 2500);
+    }, 4000);
     return () => {
       unsubscribe();
       window.clearInterval(interval);
