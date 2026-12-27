@@ -1,83 +1,122 @@
-// Administrator guruh rahbarini boshqaradi: update | deactivate | activate | reset_password.
-// Administrator hisobiga hech qachon tegmaydi.
-import { corsHeaders, fail, isName, isStrongPassword, isUuid, json, readJson, requireAdmin, serviceClient } from "../_shared/common.ts";
-
-const BAN_FOREVER = "876000h"; // ~100 yil
+import {
+  corsHeaders,
+  fail,
+  isUuid,
+  json,
+  readJson,
+  rejectIfReadOnlyAdmin,
+  requireAdmin,
+  serviceClient,
+} from "../_shared/common.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED", "Faqat POST");
+  if (req.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED", "Faqat POST so‘rov qabul qilinadi");
 
-  const svc = serviceClient();
+  const body = await readJson(req);
+  if (!body) return fail(400, "INVALID_JSON", "Noto‘g‘ri JSON");
+
+  let svc;
+  try {
+    svc = serviceClient();
+  } catch (e) {
+    console.error("serviceClient error:", e);
+    return fail(500, "CONFIG_ERROR", "Server konfiguratsiyasi xatosi");
+  }
+
   const auth = await requireAdmin(req, svc);
   if (auth instanceof Response) return auth;
 
-  const body = await readJson(req);
-  if (!body) return fail(400, "BAD_REQUEST", "JSON tanasi kerak");
-  const { action, user_id } = body;
-  if (!isUuid(user_id)) return fail(422, "VALIDATION", "user_id noto‘g‘ri");
+  const roBlock = rejectIfReadOnlyAdmin(auth);
+  if (roBlock) return roBlock;
 
-  const { data: target, error: targetErr } = await svc.from("profiles").select("id, role").eq("id", user_id).maybeSingle();
-  if (targetErr) return fail(500, "INTERNAL", "Profilni o‘qib bo‘lmadi");
-  if (!target) return fail(404, "NOT_FOUND", "Foydalanuvchi topilmadi");
-  if (target.role !== "group_leader") return fail(403, "FORBIDDEN", "Faqat guruh rahbarlarini boshqarish mumkin");
+  if (!auth.organizationId) {
+    return fail(403, "MISSING_ORG", "Administratorga tashkilot biriktirilmagan");
+  }
 
-  switch (action) {
-    case "update": {
-      const patch: Record<string, unknown> = {};
-      if (body.full_name !== undefined) {
-        if (!isName(body.full_name)) return fail(422, "VALIDATION", "full_name noto‘g‘ri");
-        patch.full_name = (body.full_name as string).trim();
+  const groupId = String(body.groupId ?? "");
+  if (!isUuid(groupId)) return fail(400, "INVALID_GROUP_ID", "Noto‘g‘ri groupId");
+
+  const leaderIdRaw = body.leaderId;
+  const leaderId = leaderIdRaw === null || leaderIdRaw === "" || leaderIdRaw === undefined ? null : String(leaderIdRaw);
+  if (leaderId !== null && !isUuid(leaderId)) {
+    return fail(400, "INVALID_LEADER_ID", "Noto‘g‘ri leaderId");
+  }
+
+  try {
+    const { data: grp, error: grpErr } = await svc
+      .from("groups")
+      .select("id, organization_id")
+      .eq("id", groupId)
+      .maybeSingle();
+
+    if (grpErr) {
+      console.error("manage-group-leader group lookup error:", grpErr);
+      return fail(500, "DB_ERROR", "Guruhni tekshirib bo‘lmadi");
+    }
+    if (!grp) return fail(404, "GROUP_NOT_FOUND", "Guruh topilmadi");
+    if (grp.organization_id !== auth.organizationId) {
+      return fail(403, "ORG_MISMATCH", "Boshqa tashkilot guruhini o‘zgartirish mumkin emas");
+    }
+
+    if (leaderId !== null) {
+      const { data: leaderProf, error: leaderErr } = await svc
+        .from("profiles")
+        .select("id, role, organization_id, is_active")
+        .eq("id", leaderId)
+        .maybeSingle();
+
+      if (leaderErr) {
+        console.error("manage-group-leader leader lookup error:", leaderErr);
+        return fail(500, "DB_ERROR", "Guruh rahbari profilini tekshirib bo‘lmadi");
       }
-      if (body.phone !== undefined) {
-        if (body.phone !== null && (typeof body.phone !== "string" || body.phone.length > 32)) return fail(422, "VALIDATION", "phone noto‘g‘ri");
-        patch.phone = body.phone;
+      if (!leaderProf) return fail(404, "LEADER_NOT_FOUND", "Foydalanuvchi topilmadi");
+      if (leaderProf.organization_id !== auth.organizationId) {
+        return fail(403, "ORG_MISMATCH", "Boshqa tashkilot xodimini guruh rahbari qilib bo‘lmaydi");
       }
-      if (Object.keys(patch).length === 0) return fail(422, "VALIDATION", "O‘zgartirish uchun maydon yo‘q");
-      const { error } = await svc.from("profiles").update(patch).eq("id", user_id);
-      if (error) return fail(500, "INTERNAL", error.message);
-      return json(200, { ok: true });
-    }
-    case "deactivate": {
-      const { error } = await svc.from("profiles").update({ is_active: false }).eq("id", user_id);
-      if (error) return fail(500, "INTERNAL", error.message);
-      const { error: banErr } = await svc.auth.admin.updateUserById(user_id as string, { ban_duration: BAN_FOREVER });
-      if (banErr) return fail(500, "INTERNAL", banErr.message);
-      return json(200, { ok: true });
-    }
-    case "activate": {
-      const { error } = await svc.from("profiles").update({ is_active: true }).eq("id", user_id);
-      if (error) return fail(500, "INTERNAL", error.message);
-      const { error: banErr } = await svc.auth.admin.updateUserById(user_id as string, { ban_duration: "none" });
-      if (banErr) return fail(500, "INTERNAL", banErr.message);
-      return json(200, { ok: true });
-    }
-    case "assign_group": {
-      if (body.group_id !== null && !isUuid(body.group_id)) return fail(422, "VALIDATION", "group_id noto‘g‘ri");
-      if (body.group_id) {
-        const { data: targetGroup, error: targetGroupErr } = await svc.from("groups")
-          .select("id,leader_id").eq("id", body.group_id).maybeSingle();
-        if (targetGroupErr) return fail(500, "INTERNAL", "Guruhni tekshirib bo‘lmadi");
-        if (!targetGroup) return fail(404, "NOT_FOUND", "Guruh topilmadi");
-        if (targetGroup.leader_id && targetGroup.leader_id !== user_id)
-          return fail(409, "GROUP_ALREADY_ASSIGNED", "Bu guruhga boshqa rahbar biriktirilgan");
+      if (!leaderProf.is_active) {
+        return fail(400, "INACTIVE_USER", "Nofaol foydalanuvchini guruh rahbari qilib bo‘lmaydi");
       }
-      const { error: clearErr } = await svc.from("groups").update({ leader_id: null }).eq("leader_id", user_id);
-      if (clearErr) return fail(500, "INTERNAL", clearErr.message);
-      if (body.group_id) {
-        const { data: assigned, error } = await svc.from("groups").update({ leader_id: user_id })
-          .eq("id", body.group_id).select("id").maybeSingle();
-        if (error || !assigned) return fail(500, "INTERNAL", error?.message ?? "Guruhga biriktirib bo‘lmadi");
+        if (leaderProf.role === "admin" || leaderProf.role === "student") {
+          return fail(400, "INVALID_ROLE", "Bu roldagi foydalanuvchini guruh rahbari qilib bo‘lmaydi");
+        }
+
+      const { error: clearPrevErr } = await svc
+        .from("profiles")
+        .update({ group_id: null })
+        .eq("group_id", groupId)
+        .eq("organization_id", auth.organizationId)
+        .neq("id", leaderId);
+      if (clearPrevErr) {
+        console.error("manage-group-leader clear previous error:", clearPrevErr);
+        return fail(500, "DB_ERROR", "Avvalgi guruh rahbarini bo‘shatib bo‘lmadi");
       }
-      return json(200, { ok: true });
+
+      const { error: setLeaderErr } = await svc
+        .from("profiles")
+        .update({ group_id: groupId, role: "group_leader" })
+        .eq("id", leaderId)
+        .eq("organization_id", auth.organizationId);
+      if (setLeaderErr) {
+        console.error("manage-group-leader set leader error:", setLeaderErr);
+          await svc.from("profiles").update({ group_id: null }).eq("group_id", groupId).eq("organization_id", auth.organizationId).catch(() => {});
+        return fail(500, "DB_ERROR", "Guruh rahbarini biriktirib bo‘lmadi");
+      }
+    } else {
+      const { error: unassignErr } = await svc
+        .from("profiles")
+        .update({ group_id: null })
+        .eq("group_id", groupId)
+        .eq("organization_id", auth.organizationId);
+      if (unassignErr) {
+        console.error("manage-group-leader unassign error:", unassignErr);
+        return fail(500, "DB_ERROR", "Guruh rahbarini bo‘shatib bo‘lmadi");
+      }
     }
-    case "reset_password": {
-      if (!isStrongPassword(body.password)) return fail(422, "VALIDATION", "parol kamida 10 belgidan iborat bo‘lishi kerak");
-      const { error } = await svc.auth.admin.updateUserById(user_id as string, { password: body.password as string });
-      if (error) return fail(500, "INTERNAL", error.message);
-      return json(200, { ok: true });
-    }
-    default:
-      return fail(422, "VALIDATION", "action: update | deactivate | activate | reset_password");
+
+    return json(200, { ok: true, groupId, leaderId });
+  } catch (e) {
+    console.error("manage-group-leader unexpected error:", e);
+    return fail(500, "INTERNAL", "Kutilmagan xatolik yuz berdi");
   }
 });

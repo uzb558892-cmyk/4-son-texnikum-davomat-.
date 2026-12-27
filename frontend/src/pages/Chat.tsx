@@ -369,8 +369,9 @@ export default function Chat() {
       unsubscribe = chatService.subscribe(() => void loadMessages(true, limit));
     } catch {}
     const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void loadMessages(true, limit);
-    }, 1000);
+      if (document.hidden) return;
+      if (document.visibilityState === 'visible' && !loadingInFlightRef.current) void loadMessages(true, limit);
+    }, 15000);
     return () => {
       unsubscribe();
       window.clearInterval(interval);

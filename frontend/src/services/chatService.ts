@@ -269,12 +269,29 @@ export const chatService = {
   },
 
   subscribe(onChange: () => void): () => void {
-    const client = db();
-    const channel = client
-      .channel('public:chat_messages')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_messages' },
+      const client = db();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const schedule = () => {
+        if (timer !== undefined) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = undefined;
+          onChange();
+        }, 150);
+      };
+      const channel = client
+        .channel('public:chat_messages')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'chat_messages' },
+          schedule
+        )
+        .subscribe();
+
+      return () => {
+        if (timer !== undefined) clearTimeout(timer);
+        void client.removeChannel(channel);
+      };
+    },
         () => onChange()
       )
       .subscribe();

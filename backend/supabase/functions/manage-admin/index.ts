@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   const auth = await requireAdmin(req, svc);
   if (auth instanceof Response) return auth;
 
-  const { data: caller } = await svc.from("profiles").select("is_primary").eq("id", auth.userId).maybeSingle();
+  const { data: caller } = await svc.from("profiles").select("is_primary, organization_id").eq("id", auth.userId).maybeSingle();
   if (!caller?.is_primary) return fail(403, "FORBIDDEN", "Faqat asosiy administrator boshqa administratorlarni boshqara oladi");
 
   const body = await readJson(req);
@@ -20,9 +20,15 @@ Deno.serve(async (req) => {
   const { action, user_id } = body;
   if (!isUuid(user_id)) return fail(422, "VALIDATION", "user_id noto‘g‘ri");
 
-  const { data: target, error: targetErr } = await svc.from("profiles").select("id, role, is_primary").eq("id", user_id).maybeSingle();
+  const { data: target, error: targetErr } = await svc.from("profiles").select("id, role, is_primary, organization_id").eq("id", user_id).maybeSingle();
   if (targetErr) return fail(500, "INTERNAL", "Profilni o‘qib bo‘lmadi");
   if (!target) return fail(404, "NOT_FOUND", "Foydalanuvchi topilmadi");
+  const callerOrgId = (caller as { organization_id?: string | null } | null)?.organization_id ?? null;
+  const targetOrgId = (target as { organization_id?: string | null } | null)?.organization_id ?? null;
+  if (!callerOrgId || !targetOrgId || callerOrgId !== targetOrgId) {
+    return fail(403, "FORBIDDEN", "Boshqa tashkilot administratorini boshqarish mumkin emas");
+  }
+
   if (target.role !== "admin") return fail(403, "FORBIDDEN", "Faqat administratorlarni boshqarish mumkin");
   if (target.is_primary) return fail(403, "FORBIDDEN", "Asosiy administratorga tegib bo‘lmaydi");
 

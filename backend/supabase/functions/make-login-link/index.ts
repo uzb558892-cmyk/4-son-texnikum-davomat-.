@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   if (target.role !== "manaviyatchi" && target.role !== "navbatchi") {
     return fail(403, "FORBIDDEN", "Havola faqat ma‘naviyatchi va navbatchi uchun");
   }
-  if (admin?.organization_id && target.organization_id !== admin.organization_id) {
+  if (!admin?.organization_id || target.organization_id !== admin.organization_id) {
     return fail(403, "FORBIDDEN", "Boshqa texnikum xodimi");
   }
 

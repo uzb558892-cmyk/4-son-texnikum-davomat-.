@@ -112,10 +112,17 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
     const onPageHide = () => lock();
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
+    let checking = false;
     const timer = window.setInterval(() => {
+      if (checking) return;
+      checking = true;
+      try {
       const remaining = delayMs(stored.autoLock) - (Date.now() - lastActivity.current);
       setRemainingLockSeconds(Math.max(0, Math.ceil(remaining / 1000)));
       if (stored.autoLock !== 'immediate' && remaining <= 0) lock();
+      } finally {
+        checking = false;
+      }
     }, 1000);
     return () => {
       events.forEach(e => window.removeEventListener(e, activity));

@@ -24,8 +24,8 @@ Deno.serve(async (req) => {
   if (!link || link.revoked_at) return fail(401, "INVALID", INVALID);
 
   const { data: profile } = await svc
-    .from("profiles").select("role, is_active").eq("id", link.user_id).maybeSingle();
-  if (!profile || !profile.is_active || (profile.role !== "manaviyatchi" && profile.role !== "navbatchi")) {
+    .from("profiles").select("role, is_active, organization_id").eq("id", link.user_id).maybeSingle();
+  if (!profile || !profile.is_active || !profile.organization_id || (profile.role !== "manaviyatchi" && profile.role !== "navbatchi")) {
     return fail(401, "INVALID", INVALID);
   }
 
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
   if (genErr || !tokenHash) return fail(500, "INTERNAL", "Kirish kodi yaratilmadi");
 
   await svc.from("login_links")
-    .update({ last_used_at: new Date().toISOString(), use_count: (link.use_count ?? 0) + 1 }).eq("id", link.id);
+    .update({ last_used_at: new Date().toISOString(), use_count: (link.use_count ?? 0) + 1 }).eq("id", link.id).eq("use_count", link.use_count ?? 0);
 
   return json(200, { token_hash: tokenHash });
 });

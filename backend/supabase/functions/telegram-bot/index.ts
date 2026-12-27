@@ -180,6 +180,7 @@ async function fetchTexnikumUsers(
 ): Promise<Array<{ id: string; full_name: string; role?: string | null }>> {
   let query = db.from('profiles').select('*').order('full_name', { ascending: true });
   if (orgId) {
+    if (!orgId) { throw new Error("organization_id aniqlanmadi"); }
     query = query.eq('organization_id', orgId);
   }
   const { data, error } = await query;

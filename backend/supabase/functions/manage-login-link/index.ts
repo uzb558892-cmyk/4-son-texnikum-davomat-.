@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   const { data: target } = await svc
     .from("profiles").select("id, role, is_active, organization_id").eq("id", userId).maybeSingle();
   if (!target) return fail(404, "NOT_FOUND", "Foydalanuvchi topilmadi");
-  if (admin?.organization_id && target.organization_id !== admin.organization_id) {
+  if (!admin?.organization_id || target.organization_id !== admin.organization_id) {
     return fail(403, "FORBIDDEN", "Boshqa texnikum xodimi");
   }
 
@@ -60,8 +60,8 @@ Deno.serve(async (req) => {
   if (target.role !== "manaviyatchi" && target.role !== "navbatchi") {
     return fail(403, "FORBIDDEN", "Havola faqat ma‘naviyatchi va navbatchi uchun");
   }
-  await svc.from("login_links")
-    .update({ revoked_at: new Date().toISOString() }).eq("user_id", userId).is("revoked_at", null);
+    const { error: revErr } = await svc.from("login_links").update({ revoked_at: new Date().toISOString() }).eq("user_id", userId).is("revoked_at", null);
+    if (revErr) return fail(500, "INTERNAL", "Avvalgi havolani bekor qilib bo‘lmadi");
   const token = newToken();
   const { error: insErr } = await svc.from("login_links")
     .insert({ user_id: userId, token_hash: await sha256Hex(token), created_by: auth.userId });

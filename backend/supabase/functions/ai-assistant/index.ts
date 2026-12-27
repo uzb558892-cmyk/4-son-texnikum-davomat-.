@@ -2,7 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") ?? "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -55,9 +55,6 @@ const tools = [
     { page: { type: "STRING", enum: ["dashboard", "groups", "students", "attendance", "quick_attendance", "warnings", "reports", "duty", "users", "settings"] } }, ["page"]),
 ];
 
-// ===== BIR NECHTA GEMINI KALITNI NAVBAT BILAN ISHLATISH =====
-// GEMINI_API_KEY_1, GEMINI_API_KEY_2, GEMINI_API_KEY_3, GEMINI_API_KEY_4 (yoki eski GEMINI_API_KEY) dan
-// mavjud bo'lganlarini ro'yxatga yig'amiz.
 function getApiKeys(): string[] {
   const keys: string[] = [];
   for (const n of [1, 2, 3, 4, 5]) {
@@ -83,8 +80,6 @@ async function callGeminiWithFallback(
     });
     if (res.ok) return { res, usedIndex: i };
     lastStatus = res.status;
-    // Faqat "limit tugadi" (429) yoki kalit yaroqsiz (403) bo'lsa keyingi kalitga o'tamiz.
-    // Boshqa xatolar (masalan 400 - noto'g'ri so'rov) uchun qayta urinish foydasiz.
     if (res.status !== 429 && res.status !== 403) {
       return { res, usedIndex: i };
     }
@@ -102,11 +97,27 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: auth } },
     auth: { persistSession: false },
   });
-  // Faqat asosiy administrator
   const { data: allowed, error } = await sb.rpc("is_super_admin");
   if (error || allowed !== true) return json(403, { error: "Ruxsat yo'q" });
 
-  const keys = getApiKeys();
+  const { data: userData } = await sb.auth.getUser();
+  let orgId = "belgilangan emas";
+  if (userData?.user?.id) {
+    const { data: prof } = await sb
+      .from("profiles")
+      .select("organization_id")
+      .eq("id", userData.user.id)
+      .maybeSingle();
+    if (typeof prof?.organization_id === "string" && prof.organization_id) {
+      orgId = prof.organization_id;
+    }
+  }
+
+    if (orgId === "belgilangan emas") {
+      return json(403, { error: "Foydalanuvchiga tashkilot (organization_id) biriktirilmagan" });
+    }
+
+    const keys = getApiKeys();
   if (keys.length === 0) return json(500, { error: "Hech qanday GEMINI_API_KEY_* Supabase sozlamasiga kiritilmagan" });
 
   const body = await req.json().catch(() => null);
@@ -115,6 +126,9 @@ Deno.serve(async (req) => {
 
   const system = [
     "Sen texnikum davomat saytining yordamchisisan. O'zbek tilida qisqa javob ber.",
+if (!orgId) {
+    }
+    `Joriy tashkilot (organization_id): ${orgId}. Faqat shu tashkilot ma'lumotlari bilan ishla.`,
     "Buyruqni faqat berilgan funksiyalar bilan bajar. Bir nechta amal bo'lsa, tartib bilan hammasini chaqir.",
     "Guruh yo'q bo'lsa va kursi aytilgan bo'lsa, avval create_group chaqir. Kurs aytilmasa, so'ra.",
     "Ma'lumot yetmasa yoki bu ish funksiyalarda yo'q bo'lsa, funksiya chaqirma, matn bilan tushuntir.",
@@ -125,14 +139,13 @@ Deno.serve(async (req) => {
     "Fayl ustunlari: " + (body?.file ? JSON.stringify(body.file).slice(0, 2000) : "fayl yuklanmagan"),
   ].join("\n");
 
-  // Oldingi yozishmalar: "qaysi kurs?" - "2" kabi davomiy suhbat uchun
   const history = (Array.isArray(body?.history) ? body.history : []).slice(-8).map((h: any) => ({
     role: h?.role === "ai" ? "model" : "user",
     parts: [{ text: String(h?.text ?? "").slice(0, 2000) }],
   }));
   while (history.length && history[0].role !== "user") history.shift();
 
-  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
+  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
   const payload = {
     systemInstruction: { parts: [{ text: system }] },
     contents: [...history, { role: "user", parts: [{ text: message }] }],

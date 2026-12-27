@@ -152,13 +152,23 @@ export async function syncQueue(): Promise<void> {
   }
 }
 
+let syncStarted = false;
+
 export function startSync(): void {
+  if (syncStarted) return;
+  syncStarted = true;
   window.addEventListener('online', () => {
     refresh();
     void syncQueue();
   });
   window.addEventListener('offline', refresh);
-  setInterval(() => {
+  let isFlushing = false;
+let flushTimer: number | undefined;
+if (flushTimer !== undefined) window.clearInterval(flushTimer);
+flushTimer = window.setInterval(async () => {
+    if (isFlushing) return;
+    isFlushing = true;
+    try {
     refresh();
     void syncQueue();
   }, 30000);
