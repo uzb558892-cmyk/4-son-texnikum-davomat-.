@@ -70,7 +70,7 @@ export default function Assistant() {
       const res = await askAssistant(command, orgId, table, history);
       if (res.actions.length) {
         const plan = { steps: await buildPlan(res.actions, orgId, table), actions: res.actions, command, orgId };
-        const needsConfirm = plan.steps.some((s) => !s.info);
+        const needsConfirm = plan.steps.some((s) => !s.info && !s.error);
         const summary = plan.steps.map((s) => s.error ? `${s.title}: ${s.error}` : s.title).join('; ');
         const memo = needsConfirm ? `Reja ko'rsatildi: ${res.actions.map((a) => a.name).join(', ')}` : summary;
         add({ role: 'ai', text: res.reply || (needsConfirm ? `Reja: ${summary}` : summary), memo: res.reply || memo, plan });
