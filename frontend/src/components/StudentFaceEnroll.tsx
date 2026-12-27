@@ -9,6 +9,7 @@ interface Props {
 }
 
 export default function StudentFaceEnroll({ studentId, studentName, organizationId }: Props) {
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const { activeOrganizationId } = useOrganization();
   const orgId = organizationId || activeOrganizationId || '';
 
@@ -69,7 +70,7 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
       setStatusMsg("Kamera ochilmoqda...");
 
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: { ideal: facingMode }, width: { ideal: 480 }, height: { ideal: 360 } },
         audio: false,
       });
       streamRef.current = stream;
@@ -149,6 +150,17 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
       {cameraOpen && (
         <div className="mt-2.5 space-y-2">
           <div className="overflow-hidden rounded-lg border border-slate-300 bg-black">
+            
+            <button
+              type="button"
+              onClick={() => setFacingMode((prev) => (prev === 'user' ? 'environment' : 'user'))}
+              className="absolute top-3 right-3 z-20 rounded-full bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-white shadow backdrop-blur-sm hover:bg-slate-900"
+            >
+              {facingMode === 'user' ? 'Orqa kamera' : 'Oldi kamera'}
+            </button>
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+              <div className="h-56 w-44 rounded-full border-2 border-dashed border-white/90 shadow-[0_0_0_9999px_rgba(15,23,42,0.38)]" />
+            </div>
             <video
               ref={videoRef}
               playsInline

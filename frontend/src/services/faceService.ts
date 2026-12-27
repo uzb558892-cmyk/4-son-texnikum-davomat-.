@@ -45,7 +45,7 @@ export async function extractFaceDescriptor(
 ): Promise<number[] | null> {
   await ensureFaceModelsLoaded();
   const detection = await faceapi
-    .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+    .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
     .withFaceLandmarks()
     .withFaceDescriptor();
 
