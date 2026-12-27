@@ -96,6 +96,30 @@ export default function FaceKiosk() {
     }, ms);
   }, []);
 
+  const reloadDescriptors = useCallback(async () => {
+    if (!orgId) return;
+    try {
+      const descRows = await faceService.listOrgDescriptors(orgId);
+      setDescriptors(descRows || []);
+    } catch {
+      // Xatolik bo'lsa eski ro'yxat qolsin
+    }
+  }, [orgId]);
+
+  useEffect(() => {
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        void reloadDescriptors();
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    return () => {
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
+  }, [reloadDescriptors]);
+
   const stopCamera = useCallback(() => {
     if (resultTimerRef.current) {
       window.clearTimeout(resultTimerRef.current);
@@ -262,6 +286,7 @@ export default function FaceKiosk() {
 
   const startKiosk = async () => {
     setCameraError('');
+    void reloadDescriptors();
     if (!orgId) {
       setCameraError("Texnikum (organization_id) aniqlanmadi.");
       return;
@@ -302,7 +327,7 @@ export default function FaceKiosk() {
           return;
         }
 
-        const matches = faceService.findMatchesAboveThreshold(probe, descriptors, 90);
+        const matches = faceService.findMatchesAboveThreshold(probe, descriptors, 70);
         if (matches.length === 0) {
           setBanner({
             tone: 'error',
@@ -340,7 +365,7 @@ export default function FaceKiosk() {
           setAmbiguousCandidates(enriched.slice(0, 4));
           setBanner({
             tone: 'warn',
-            title: "Bir nechta o'xshash nomzod topildi (90%+)",
+            title: "Bir nechta o'xshash nomzod topildi (70%+)",
             subtitle: "Navbatchi o'quvchidan so'rab to'g'risini tanlang",
           });
         }
