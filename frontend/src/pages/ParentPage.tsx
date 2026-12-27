@@ -136,7 +136,7 @@ export default function ParentPage() {
                     return (
                       <li key={i} className="flex items-center justify-between py-2.5 text-sm">
                         <span className="tabular-nums font-medium text-slate-700">
-                          {fmtDate(r.date)} · {r.para}-para
+                          {fmtDate(r.date)}
                         </span>
                         <span className={'rounded-lg px-2.5 py-0.5 text-xs font-semibold ' + st.cls}>
                           {st.label}

@@ -32,6 +32,7 @@ export default function Attendance() {
   const [groupId, setGroupId] = useState(seeAll ? '' : user?.group_id ?? '');
   const [q, setQ] = useState('');
   const [marks, setMarks] = useState<Record<string, Mark>>({});
+  const [faceProtectedIds, setFaceProtectedIds] = useState<Set<string>>(new Set());
   const [nonWorkingDays, setNonWorkingDays] = useState<NonWorkingDay[]>([]);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
@@ -89,6 +90,21 @@ export default function Attendance() {
 
   const list = useMemo(() => (students.data ?? []).filter((s) => s.full_name.toLowerCase().includes(q.toLowerCase())), [students.data, q]);
   const total = students.data?.length ?? 0;
+  useEffect(() => {
+    let active = true;
+    const ids = (students.data ?? []).map((st) => st.id);
+    if (!groupId || !date || ids.length === 0) {
+      setFaceProtectedIds(new Set());
+      return;
+    }
+    attendanceService.getFaceProtectedStudentIds(ids, date).then((arr) => {
+      if (active) setFaceProtectedIds(new Set(arr));
+    }).catch(() => {
+      if (active) setFaceProtectedIds(new Set());
+    });
+    return () => { active = false; };
+  }, [students.data, groupId, date]);
+
   const marked = (students.data ?? []).filter((s) => marks[s.id]).length;
 
   const set = (id: string, status: AttendanceStatus) => {
@@ -231,6 +247,7 @@ export default function Attendance() {
           list.length === 0 ? <li className="card py-10 text-center text-sm font-medium text-slate-400">O'quvchilar topilmadi</li> :
           list.map((s, i) => {
             const m = marks[s.id];
+            const isFaceProtected = faceProtectedIds.has(s.id);
             return (
               <li key={s.id} className={cx('rounded-2xl border bg-white p-3.5 shadow-2xs transition-all duration-150 hover:shadow-sm', m ? 'border-indigo-300 bg-indigo-50/70' : 'border-dashed border-amber-400 hover:border-amber-500')}>
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -238,13 +255,13 @@ export default function Attendance() {
                     <span className="tabular-nums w-6 text-right text-xs font-bold text-slate-400">{i + 1}</span>
                     <span className={cx('h-8 w-1 shrink-0 rounded-full transition-colors', m ? STATUS_META[m.status].dot : 'bg-slate-200')} />
                     <div className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-slate-900">{s.full_name}</span>
+                      <span className="block truncate text-sm font-semibold text-slate-900">{s.full_name}{isFaceProtected ? <span className="ml-2 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">Face ID</span> : null}</span>
                       <span className={cx('block text-xs font-semibold', m ? 'text-indigo-700' : 'text-amber-700')}>{m ? `✓ ${STATUS_META[m.status].label}` : 'Belgilanmagan'}</span>
                     </div>
                   </div>
                   <div className={cx('grid grid-cols-2 gap-2', role === 'group_leader' ? 'sm:grid-cols-2' : 'sm:grid-cols-4')}>
                     {visibleStatuses.map((st) => (
-                      <button key={st} onClick={() => set(s.id, st)} disabled={!canEdit} aria-pressed={m?.status === st}
+                      <button key={st} onClick={() => set(s.id, st)} disabled={!canEdit || (isFaceProtected && st !== 'present')} aria-pressed={m?.status === st}
                         className={cx('rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60', m?.status === st ? cx(STATUS_META[st].active, 'ring-2 ring-slate-500 ring-offset-1 shadow-sm') : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/40 hover:text-slate-900')}>
                         {m?.status === st ? '✓ ' : ''}{STATUS_META[st].label}
                       </button>

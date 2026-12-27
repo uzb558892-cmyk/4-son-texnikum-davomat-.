@@ -1,3 +1,4 @@
+import StudentFaceEnroll from './StudentFaceEnroll';
 import { reportsService } from '../services';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
@@ -54,7 +55,7 @@ export default function StudentCard({ student, onClose }: { student: Student; on
               <div className="text-sm font-bold text-slate-900">{title}</div>
               {r ? (
                 <>
-                  {line('Keldi (para)', String(r.present))}
+                  {line('Keldi', String(r.present))}
                   {line('Sababli soat', String(r.excused_hours))}
                   {line('Sababsiz soat', String(r.unexcused_hours))}
                   {line('Qochdi', String(r.skipped))}
@@ -65,7 +66,9 @@ export default function StudentCard({ student, onClose }: { student: Student; on
             </div>
           ))
         )}
-      </div>
+      
+      <StudentFaceEnroll studentId={student.id} studentName={student.full_name} />
+</div>
     </Modal>
   );
 }

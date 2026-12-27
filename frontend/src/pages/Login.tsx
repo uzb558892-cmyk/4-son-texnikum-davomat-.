@@ -101,7 +101,7 @@ export default function Login() {
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
                 <Icon name="check" className="h-4 w-4" />
               </span>
-              Kunlik va para kesimida davomatni belgilash
+              Kunlik davomatni belgilash
             </li>
             <li className="flex items-center gap-3">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">

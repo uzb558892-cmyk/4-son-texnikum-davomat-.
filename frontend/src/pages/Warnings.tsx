@@ -139,7 +139,7 @@ export default function Warnings() {
             {detail.absences.map((a, i) => (
               <li key={i} className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs hover:bg-indigo-50/40">
                 <span className="tabular-nums font-medium text-slate-700">
-                  {formatShort(a.date)} · {a.lesson}-para
+                  {formatShort(a.date)}
                 </span>
                 <StatusBadge status={a.status} />
               </li>

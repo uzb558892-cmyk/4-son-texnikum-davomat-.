@@ -16,6 +16,7 @@ const Groups = lazy(() => import('./pages/Groups'));
 const Students = lazy(() => import('./pages/Students'));
 const Attendance = lazy(() => import('./pages/Attendance'));
 const QuickAttendance = lazy(() => import('./pages/QuickAttendance'));
+const FaceKiosk = lazy(() => import('./pages/FaceKiosk'));
 const Warnings = lazy(() => import('./pages/Warnings'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Users = lazy(() => import('./pages/Users'));
@@ -84,6 +85,7 @@ export default function App() {
               <Route path="/chat" element={<Chat />} />
               <Route element={<ProtectedRoute roles={['admin', 'navbatchi', 'davomatchi']} />}>
                 <Route path="/davomat-belgilash" element={<QuickAttendance />} />
+                <Route path="/kiosk" element={<FaceKiosk />} />
               </Route>
               <Route element={<ProtectedRoute roles={['admin', 'manaviyatchi', 'direktor']} />}>
                 <Route path="/admin" element={<AdminDashboard />} />

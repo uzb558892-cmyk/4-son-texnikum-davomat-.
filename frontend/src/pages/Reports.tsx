@@ -105,7 +105,7 @@ export default function Reports() {
   const slotCols: SlotCol[] = !isStudentView
     ? []
     : period === 'daily'
-    ? dailyParas.map((p) => ({ key: `p_${p}`, label: `${p}-para` }))
+    ? dailyParas.map((p) => ({ key: `p_${p}`, label: "Davomat" }))
     : period === 'weekly'
     ? weekDays.map((w) => ({
         key: `w_${w.iso}`,
@@ -436,7 +436,7 @@ export default function Reports() {
       <div className="mb-4 grid gap-4 sm:grid-cols-3">
         <StatCard label="Sababli qoldirilgan soat" value={sum('excused_hours')} icon={<Icon name="report" />} tone="amber" />
         <StatCard label="Sababsiz qoldirilgan soat" value={sum('unexcused_hours')} icon={<Icon name="alert" />} tone="red" />
-        <StatCard label="Kelgan paralar" value={sum('present')} icon={<Icon name="check" />} tone="green" />
+        <StatCard label="Kelganlar" value={sum('present')} icon={<Icon name="check" />} tone="green" />
       </div>
       {report.error && <ErrorBox message={report.error} onRetry={report.reload} />}
       <DataTable columns={cols} rows={rows} rowKey={(r) => r.key} loading={report.loading} pageSize={15} />

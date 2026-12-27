@@ -28,6 +28,7 @@ export default function QuickAttendance() {
   const [groupId, setGroupId] = useState('');
   const [q, setQ] = useState('');
   const [marks, setMarks] = useState<Record<string, SimpleMark>>({});
+  const [faceProtectedIds, setFaceProtectedIds] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
 
@@ -82,6 +83,21 @@ export default function QuickAttendance() {
   );
 
   const total = students.data?.length ?? 0;
+  useEffect(() => {
+    let active = true;
+    const ids = (students.data ?? []).map((st) => st.id);
+    if (!groupId || !date || ids.length === 0) {
+      setFaceProtectedIds(new Set());
+      return;
+    }
+    attendanceService.getFaceProtectedStudentIds(ids, date).then((arr) => {
+      if (active) setFaceProtectedIds(new Set(arr));
+    }).catch(() => {
+      if (active) setFaceProtectedIds(new Set());
+    });
+    return () => { active = false; };
+  }, [students.data, groupId, date]);
+
   const presentCount = (students.data ?? []).filter((s) => marks[s.id] === 'present').length;
   const absentCount = (students.data ?? []).filter((s) => marks[s.id] === 'unexcused').length;
   const marked = presentCount + absentCount;
@@ -227,6 +243,7 @@ export default function QuickAttendance() {
         ) : (
           list.map((s, i) => {
             const m = marks[s.id];
+            const isFaceProtected = faceProtectedIds.has(s.id);
             return (
               <li
                 key={s.id}
@@ -248,7 +265,7 @@ export default function QuickAttendance() {
                         m === 'present' ? 'bg-emerald-500' : m === 'unexcused' ? 'bg-rose-500' : 'bg-slate-200'
                       )}
                     />
-                    <span className="truncate text-sm font-semibold text-slate-900">{s.full_name}</span>
+                    <span className="truncate text-sm font-semibold text-slate-900">{s.full_name}{isFaceProtected ? <span className="ml-2 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">Face ID</span> : null}</span>
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <button
@@ -267,7 +284,7 @@ export default function QuickAttendance() {
                     </button>
                     <button
                       type="button"
-                      disabled={!canEdit}
+                      disabled={!canEdit || isFaceProtected}
                       onClick={() => setMark(s.id, 'unexcused')}
                       aria-pressed={m === 'unexcused'}
                       className={cx(
