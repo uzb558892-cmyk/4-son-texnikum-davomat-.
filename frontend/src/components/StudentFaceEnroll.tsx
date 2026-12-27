@@ -159,7 +159,7 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
               {facingMode === 'user' ? 'Orqa kamera' : 'Oldi kamera'}
             </button>
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-              <div className="h-56 w-44 rounded-full border-2 border-dashed border-white/90 shadow-[0_0_0_9999px_rgba(15,23,42,0.38)]" />
+              <div className="h-40 w-32 rounded-full border-2 border-dashed border-white/90" />
             </div>
             <video
               ref={videoRef}
