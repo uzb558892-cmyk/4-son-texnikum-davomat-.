@@ -53,12 +53,13 @@ export default function Assistant() {
     r.start();
   }
 
-  async function send() {
-    const command = text.trim();
+  async function send(preset?: string) {
+    const raw = typeof preset === "string" ? preset : text;
+    const command = raw.trim();
     if (!command || busy) return;
     const history = messages.map(({ role, text: t, memo }) => ({ role, text: memo ?? t }));
     add({ role: 'user', text: command });
-    setText('');
+    if (typeof preset !== "string") setText('');
     setPending(null);
     setSecrets({});
     setBusy(true);
@@ -187,6 +188,16 @@ export default function Assistant() {
       </div>
 
       <div className="card sticky bottom-0 z-10 p-2">
+        <div className="mb-2 flex flex-wrap gap-1.5 px-1">
+          <button
+            type="button"
+            disabled={busy || !activeOrganizationId}
+            onClick={() => void send("Xavf guruhidagi o'quvchilarni ko'rsat")}
+            className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            ⚠️ Xavf guruhidagi o'quvchilar
+          </button>
+        </div>
         {file && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
             <span className="truncate">{file.name} · {file.table.rows.length} qator</span>
