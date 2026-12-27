@@ -303,6 +303,12 @@ export default function FaceKiosk() {
 
         const matches = faceService.findMatchesAboveThreshold(probe, descriptors, 90);
         if (matches.length === 0) {
+          setBanner({
+            tone: 'error',
+            title: 'Tasdiqlanmadi',
+            subtitle: 'Yuz bazadagi namunalarga mos kelmadi',
+          });
+          returnToScannerAfter(1800);
           busyRef.current = false;
           return;
         }
@@ -316,6 +322,12 @@ export default function FaceKiosk() {
           .filter((x): x is CandidateView => Boolean(x));
 
         if (enriched.length === 0) {
+          setBanner({
+            tone: 'error',
+            title: 'Tasdiqlanmadi',
+            subtitle: 'Yuz bazadagi namunalarga mos kelmadi',
+          });
+          returnToScannerAfter(1800);
           busyRef.current = false;
           return;
         }
@@ -387,7 +399,7 @@ export default function FaceKiosk() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-black">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-black">
         
         <button
           type="button"
@@ -397,7 +409,7 @@ export default function FaceKiosk() {
           {facingMode === 'user' ? 'Orqa kamera' : 'Oldi kamera'}
         </button>
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <div className="h-56 w-40 rounded-full border-2 border-dashed border-white/90" />
+          <div className="h-56 w-40 rounded-full border-2 border-dashed border-sky-400/95" />
         </div>
         <video
           ref={videoRef}
