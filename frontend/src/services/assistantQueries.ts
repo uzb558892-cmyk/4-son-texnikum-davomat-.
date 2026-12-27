@@ -62,8 +62,9 @@ export async function answerQuestion(
       return {
         title: `Ogohlantirishdagi o'quvchilar${where}: ${list.length} ta`,
         details: list.map((w) => `${w.student_name} (${w.group_name}): ${w.unexcused_hours} soat`)
-      }
-      case 'at_risk': {
+      };
+    }
+    case 'at_risk': {
         invalidateReportsCache();
         const [warnList, studentRows] = await Promise.all([
           warningsService.list(groupId, orgId) as Promise<any[]>,
@@ -131,7 +132,6 @@ export async function answerQuestion(
               })
             : ["Xavf guruhiga kiruvchi o'quvchilar topilmadi"]
         };
-      };
     }
     case 'groups': {
       const { data, error } = await db().from('groups_overview').select('name, course, student_count').eq('organization_id', orgId).order('name');
