@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { to: '/guruh-rahbari', label: 'Bosh sahifa', icon: 'home', roles: ['group_leader'] },
   { to: '/navbatchi', label: 'Bosh sahifa', icon: 'home', roles: ['navbatchi'] },
   { to: '/davomat-belgilash', label: 'Davomat belgilash', short: 'Belgilash', icon: 'check', roles: ['admin', 'navbatchi', 'group_leader', 'davomatchi'] },
+  { to: '/kiosk', label: 'Face ID Kiosk', short: 'Kiosk', icon: 'check', roles: ['admin', 'navbatchi', 'group_leader', 'davomatchi'] },
   { to: '/guruhlar', label: 'Guruhlar', icon: 'groups', roles: [...ALL, 'davomatchi'] },
   { to: '/oquvchilar', label: "O'quvchilar", icon: 'student', roles: [...ALL, 'davomatchi'] },
   { to: '/davomat', label: 'Davomat', icon: 'check', roles: [...ALL.filter((r) => r !== 'manaviyatchi'), 'davomatchi'] },
