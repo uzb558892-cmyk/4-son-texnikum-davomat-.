@@ -52,6 +52,76 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
   }, [orgId, studentId]);
 
   useEffect(() => {
+    if (prevFacingRef.current === facingMode) return;
+    prevFacingRef.current = facingMode;
+    if (!cameraOpen || !orgId || !studentId) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        setErrorMsg("");
+        setScanning(false);
+        setStatusMsg(facingMode === "environment" ? "Orqa kamera ulanmoqda..." : "Oldi kamera ulanmoqda...");
+
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((t) => t.stop());
+          streamRef.current = null;
+        }
+        if (videoRef.current) {
+          videoRef.current.srcObject = null;
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 480 }, height: { ideal: 360 } },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+
+        setScanning(true);
+        setStatusMsg("Yuzni oval ichiga to'g'ri qarating (1 ta tezkor namuna olinadi)...");
+
+        const samples = await captureStudentSamples(videoRef.current!, {
+          durationMs: 2500,
+          maxSamples: 1,
+        });
+
+        if (cancelled) return;
+
+        if (samples.length === 0) {
+          setErrorMsg("Yuz aniq ko'rinmadi. Yorug'lik va kamerani tekshirib qayta urining.");
+          setScanning(false);
+          return;
+        }
+
+        await faceService.saveStudentSamples(orgId, studentId, samples);
+        const rows = await faceService.getStudentDescriptors(orgId, studentId);
+        if (cancelled) return;
+        setSavedCount(rows.length);
+        setScanning(false);
+        setStatusMsg("1 ta namuna muvaffaqiyatli saqlandi!");
+        stopCamera();
+      } catch (err: any) {
+        if (cancelled) return;
+        setScanning(false);
+        setErrorMsg(err?.message || "Kamerani almashtirishda xatolik yuz berdi.");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [facingMode, cameraOpen, orgId, studentId]);
+
+  useEffect(() => {
     return () => {
       stopCamera();
     };
@@ -82,7 +152,7 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
       }
 
       setScanning(true);
-      setStatusMsg("3.5 soniya davomida yuzni to'g'ri qarating (maks. 3 ta namuna)...");
+      setStatusMsg("Yuzni oval ichiga to'g'ri qarating (1 ta tezkor namuna olinadi)...");
 
       const samples = await captureStudentSamples(videoRef.current!, {
         durationMs: 2500,
