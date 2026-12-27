@@ -10,6 +10,7 @@ interface Props {
 
 export default function StudentFaceEnroll({ studentId, studentName, organizationId }: Props) {
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+  const prevFacingRef = useRef<'user' | 'environment'>(facingMode);
   const { activeOrganizationId } = useOrganization();
   const orgId = organizationId || activeOrganizationId || '';
 
@@ -84,8 +85,8 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
       setStatusMsg("3.5 soniya davomida yuzni to'g'ri qarating (maks. 3 ta namuna)...");
 
       const samples = await captureStudentSamples(videoRef.current!, {
-        durationMs: 3500,
-        maxSamples: 3,
+        durationMs: 2500,
+        maxSamples: 1,
       });
 
       if (samples.length === 0) {
