@@ -45,12 +45,31 @@ export async function extractFaceDescriptor(
 ): Promise<number[] | null> {
   await ensureFaceModelsLoaded();
   const detection = await faceapi
-    .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
+    .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.35 }))
     .withFaceLandmarks()
     .withFaceDescriptor();
 
   if (!detection?.descriptor) return null;
   return Array.from(detection.descriptor);
+}
+
+function normalizeVector(vec: number[]): number[] {
+  let normSq = 0;
+  for (let i = 0; i < vec.length; i++) normSq += vec[i] * vec[i];
+  const norm = Math.sqrt(normSq);
+  if (!norm || !Number.isFinite(norm)) return vec;
+  return vec.map((v) => v / norm);
+}
+
+function cosineSimilarityPct(a: number[], b: number[]): number {
+  const len = Math.min(a.length, b.length);
+  if (len === 0) return 0;
+  const na = normalizeVector(a);
+  const nb = normalizeVector(b);
+  let dot = 0;
+  for (let i = 0; i < len; i++) dot += na[i] * nb[i];
+  const sim = Math.max(0, Math.min(1, (dot + 1) / 2));
+  return Number((sim * 100).toFixed(1));
 }
 
 function euclideanDistance(a: number[], b: number[]): number {
@@ -65,7 +84,7 @@ function euclideanDistance(a: number[], b: number[]): number {
 }
 
 export function distanceToSimilarityPct(distance: number): number {
-  const pct = Math.max(0, Math.min(100, (1 - distance / 0.85) * 100));
+  const pct = Math.max(0, Math.min(100, (1 - distance / 0.65) * 100));
   return Number(pct.toFixed(1));
 }
 
@@ -161,26 +180,48 @@ export const faceService = {
   findMatchesAboveThreshold(
     probeDescriptor: number[],
     orgDescriptors: FaceDescriptorRow[],
-    minSimilarity = 90
+    minSimilarity = 80
   ): FaceMatchCandidate[] {
-    const bestByStudent = new Map<string, FaceMatchCandidate>();
+    const byStudent = new Map<string, { bestSim: number; bestSample: number; sumSim: number; count: number }>();
 
     for (const row of orgDescriptors) {
       if (!Array.isArray(row.descriptor) || row.descriptor.length === 0) continue;
       const dist = euclideanDistance(probeDescriptor, row.descriptor);
-      const similarity = distanceToSimilarityPct(dist);
-      if (similarity < minSimilarity) continue;
+      const eucSim = distanceToSimilarityPct(dist);
+      const cosSim = cosineSimilarityPct(probeDescriptor, row.descriptor);
+      const combinedSim = Number((eucSim * 0.6 + cosSim * 0.4).toFixed(1));
 
-      const prev = bestByStudent.get(row.student_id);
-      if (!prev || similarity > prev.similarity) {
-        bestByStudent.set(row.student_id, {
-          student_id: row.student_id,
-          similarity,
-          sample_index: row.sample_index,
+      const prev = byStudent.get(row.student_id);
+      if (!prev) {
+        byStudent.set(row.student_id, {
+          bestSim: combinedSim,
+          bestSample: row.sample_index,
+          sumSim: combinedSim,
+          count: 1,
+        });
+      } else {
+        prev.sumSim += combinedSim;
+        prev.count += 1;
+        if (combinedSim > prev.bestSim) {
+          prev.bestSim = combinedSim;
+          prev.bestSample = row.sample_index;
+        }
+      }
+    }
+
+    const results: FaceMatchCandidate[] = [];
+    for (const [student_id, info] of byStudent.entries()) {
+      const avgSim = info.sumSim / info.count;
+      const finalSim = Number((info.bestSim * 0.75 + avgSim * 0.25).toFixed(1));
+      if (finalSim >= minSimilarity) {
+        results.push({
+          student_id,
+          similarity: finalSim,
+          sample_index: info.bestSample,
         });
       }
     }
 
-    return Array.from(bestByStudent.values()).sort((a, b) => b.similarity - a.similarity);
+    return results.sort((a, b) => b.similarity - a.similarity);
   },
 };
