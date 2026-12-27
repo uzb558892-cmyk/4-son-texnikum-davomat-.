@@ -327,12 +327,12 @@ export default function FaceKiosk() {
           return;
         }
 
-        const matches = faceService.findMatchesAboveThreshold(probe, descriptors, 70);
+        const matches = faceService.findMatchesAboveThreshold(probe, descriptors, 55);
         if (matches.length === 0) {
           setBanner({
             tone: 'error',
             title: 'Tasdiqlanmadi',
-            subtitle: 'Yuz bazadagi namunalarga mos kelmadi',
+            subtitle: `Yuz bazadagi namunalarga mos kelmadi (chegara 55%) · Bazada: ${descriptors.length} ta namuna`,
           });
           returnToScannerAfter(1800);
           busyRef.current = false;
@@ -351,7 +351,7 @@ export default function FaceKiosk() {
           setBanner({
             tone: 'error',
             title: 'Tasdiqlanmadi',
-            subtitle: 'Yuz bazadagi namunalarga mos kelmadi',
+            subtitle: `Yuz bazadagi namunalarga mos kelmadi (chegara 55%) · Bazada: ${descriptors.length} ta namuna`,
           });
           returnToScannerAfter(1800);
           busyRef.current = false;
@@ -365,7 +365,7 @@ export default function FaceKiosk() {
           setAmbiguousCandidates(enriched.slice(0, 4));
           setBanner({
             tone: 'warn',
-            title: "Bir nechta o'xshash nomzod topildi (70%+)",
+            title: "Bir nechta o'xshash nomzod topildi (55%+)",
             subtitle: "Navbatchi o'quvchidan so'rab to'g'risini tanlang",
           });
         }
