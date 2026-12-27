@@ -169,8 +169,11 @@ flushTimer = window.setInterval(async () => {
     if (isFlushing) return;
     isFlushing = true;
     try {
-    refresh();
-    void syncQueue();
+      refresh();
+      await syncQueue();
+    } finally {
+      isFlushing = false;
+    }
   }, 30000);
   setTimeout(() => void syncQueue(), 3000);
 }
