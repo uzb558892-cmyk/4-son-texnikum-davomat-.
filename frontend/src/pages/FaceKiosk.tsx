@@ -65,6 +65,7 @@ function playBeep(kind: 'ok' | 'alert') {
 
 export default function FaceKiosk() {
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+  const prevFacingRef = useRef<'user' | 'environment'>(facingMode);
   const { activeOrganizationId } = useOrganization();
   const orgId = activeOrganizationId || '';
 
@@ -354,6 +355,15 @@ export default function FaceKiosk() {
   useEffect(() => {
     return () => stopCamera();
   }, [stopCamera]);
+
+  useEffect(() => {
+    if (prevFacingRef.current === facingMode) return;
+    prevFacingRef.current = facingMode;
+    if (!running) return;
+    stopCamera();
+    void startKiosk();
+  }, [facingMode, running, stopCamera, startKiosk]);
+
 
   const bannerStyles: Record<KioskBanner['tone'], string> = {
     success: 'border-emerald-300 bg-emerald-50 text-emerald-900',
