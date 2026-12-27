@@ -124,11 +124,14 @@ export async function answerQuestion(
           title: `Xavf guruhidagi o'quvchilar${where}: ${ranked.length} ta`,
           details: ranked.length
             ? ranked.map((x) => {
-                const parts = [`${x.hours} soat ogohlantirish`];
-                if (x.unexcused) parts.push(`sababsiz: ${x.unexcused}`);
-                if (x.skipped) parts.push(`qochgan: ${x.skipped}`);
-                if (x.pct !== null) parts.push(`davomat: ${x.pct}%`);
-                return `[${x.level}] ${x.label} (${x.group}) — ${parts.join(", ")}`;
+                const cleanParts: string[] = [];
+                if (x.hours > 0) cleanParts.push(`Ogohlantirish: ${x.hours} soat`);
+                if (x.unexcused > 0) cleanParts.push(`Sababsiz: ${x.unexcused} ta`);
+                if (x.skipped > 0) cleanParts.push(`Darsdan qochgan: ${x.skipped} ta`);
+                if (x.pct !== null) cleanParts.push(`Davomat: ${x.pct}%`);
+                const levelLabel = x.level === "YUQORI XAVF" ? "Yuqori xavf" : "O'rta xavf";
+                const summary = cleanParts.length ? cleanParts.join(" · ") : "Ko'rsatkich aniqlangan";
+                return `${x.label} (${x.group}) — ${summary} [${levelLabel}]`;
               })
             : ["Xavf guruhiga kiruvchi o'quvchilar topilmadi"]
         };
