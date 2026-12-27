@@ -225,7 +225,7 @@ export default function Assistant() {
             onChange={(e) => setText(e.target.value)}
             placeholder="Xabar yozing..."
           />
-          <Button onClick={send} disabled={busy || !text.trim()} className="h-10 w-10 shrink-0 !rounded-full !p-0" aria-label="Yuborish">↑</Button>
+          <Button onClick={() => void send()} disabled={busy || !text.trim()} className="h-10 w-10 shrink-0 !rounded-full !p-0" aria-label="Yuborish">↑</Button>
         </div>
       </div>
     </div>

@@ -292,12 +292,4 @@ export const chatService = {
         void client.removeChannel(channel);
       };
     },
-        () => onChange()
-      )
-      .subscribe();
-
-    return () => {
-      void client.removeChannel(channel);
-    };
-  },
 };
