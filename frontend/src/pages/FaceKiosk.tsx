@@ -409,13 +409,13 @@ export default function FaceKiosk() {
           {facingMode === 'user' ? 'Orqa kamera' : 'Oldi kamera'}
         </button>
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <div className="h-56 w-40 rounded-full border-2 border-dashed border-sky-400/95" />
+          <div className="h-72 w-52 sm:h-80 sm:w-56 rounded-full border-2 border-dashed border-sky-400/95" />
         </div>
         <video
           ref={videoRef}
           playsInline
           muted
-          className="h-72 w-full object-cover"
+          className="h-96 sm:h-[420px] w-full object-cover"
         />
       </div>
 
