@@ -62,6 +62,75 @@ export async function answerQuestion(
       return {
         title: `Ogohlantirishdagi o'quvchilar${where}: ${list.length} ta`,
         details: list.map((w) => `${w.student_name} (${w.group_name}): ${w.unexcused_hours} soat`)
+      }
+      case 'at_risk': {
+        invalidateReportsCache();
+        const [warnList, studentRows] = await Promise.all([
+          warningsService.list(groupId, orgId) as Promise<any[]>,
+          reportsService.get({ period: period === "daily" ? "monthly" : period, date, groupBy: "student", groupId } as any, orgId) as Promise<any[]>,
+        ]);
+        const byStudent = new Map<string, { label: string; group: string; hours: number; unexcused: number; skipped: number; total: number }>();
+        for (const w of warnList ?? []) {
+          const key = String(w.student_id ?? `${w.student_name}__${w.group_name}`);
+          const hours = Number(w.unexcused_hours ?? 0);
+          byStudent.set(key, {
+            label: w.student_name ?? "Noma'lum",
+            group: w.group_name ?? "—",
+            hours,
+            unexcused: 0,
+            skipped: 0,
+            total: 0,
+          });
+        }
+        for (const r of studentRows ?? []) {
+          const unexcused = Number(r.unexcused ?? 0);
+          const skipped = Number(r.skipped ?? 0);
+          const excused = Number(r.excused ?? 0);
+          const present = Number(r.present ?? 0);
+          const missed = unexcused + skipped + excused;
+          const total = present + missed;
+          const riskScore = unexcused * 2 + skipped * 2 + missed;
+          if (riskScore <= 0) continue;
+          const key = String(r.student_id ?? `${r.label}__${r.sub}`);
+          const prev = byStudent.get(key);
+          if (prev) {
+            prev.unexcused = Math.max(prev.unexcused, unexcused);
+            prev.skipped = Math.max(prev.skipped, skipped);
+            prev.total = Math.max(prev.total, total);
+          } else {
+            byStudent.set(key, {
+              label: r.label ?? "Noma'lum",
+              group: r.sub ?? "—",
+              hours: 0,
+              unexcused,
+              skipped,
+              total,
+            });
+          }
+        }
+        const ranked = [...byStudent.values()]
+          .map((item) => {
+            const pct = item.total > 0 ? Math.round(((item.total - (item.unexcused + item.skipped)) / item.total) * 100) : null;
+            const score = item.hours * 3 + item.unexcused * 2 + item.skipped * 2;
+            const level = item.hours >= 16 || item.unexcused >= 6 || item.skipped >= 4 ? "YUQORI XAVF" : "O'RTA XAVF";
+            return { ...item, pct, score, level };
+          })
+          .filter((item) => item.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 12);
+
+        return {
+          title: `Xavf guruhidagi o'quvchilar${where}: ${ranked.length} ta`,
+          details: ranked.length
+            ? ranked.map((x) => {
+                const parts = [`${x.hours} soat ogohlantirish`];
+                if (x.unexcused) parts.push(`sababsiz: ${x.unexcused}`);
+                if (x.skipped) parts.push(`qochgan: ${x.skipped}`);
+                if (x.pct !== null) parts.push(`davomat: ${x.pct}%`);
+                return `[${x.level}] ${x.label} (${x.group}) — ${parts.join(", ")}`;
+              })
+            : ["Xavf guruhiga kiruvchi o'quvchilar topilmadi"]
+        };
       };
     }
     case 'groups': {

@@ -25,9 +25,9 @@ const tools = [
     { from_group: S, to_group: S, names: list }, ["from_group", "to_group"]),
   fn("set_students_active", "O'quvchini nofaol qilish yoki qayta faollashtirish (o'chirmaydi)",
     { group: S, names: list, active: { type: "BOOLEAN" } }, ["group", "names", "active"]),
-  fn("show_info", "Savolga javob ko'rsatish. kind: summary (nechta keldi), absentees (kim kelmadi), not_marked (davomat olinmagan guruhlar), who_marked (davomatni kim olgan), groups_report, warnings (ogohlantirishlar), groups (guruhlar ro'yxati), find_student, duty (navbatchilar), parent_codes (ota-ona kodlari, group kerak), users (foydalanuvchilar), announcements (e'lonlar)",
+  fn("show_info", "Savolga javob ko'rsatish. kind: summary (nechta keldi), absentees (kim kelmadi), not_marked (davomat olinmagan guruhlar), who_marked (davomatni kim olgan), groups_report, warnings (ogohlantirishlar), at_risk (xavf guruhidagi o'quvchilar), groups (guruhlar ro'yxati), find_student, duty (navbatchilar), parent_codes (ota-ona kodlari, group kerak), users (foydalanuvchilar), announcements (e'lonlar)",
     {
-      kind: { type: "STRING", enum: ["summary", "absentees", "not_marked", "who_marked", "groups_report", "warnings", "groups", "find_student", "duty", "parent_codes", "users", "announcements"] },
+      kind: { type: "STRING", enum: ["summary", "absentees", "not_marked", "who_marked", "groups_report", "warnings", "at_risk", "groups", "find_student", "duty", "parent_codes", "users", "announcements"] },
       date: { type: "STRING", description: "YYYY-MM-DD" },
       period: { type: "STRING", enum: ["daily", "weekly", "monthly", "yearly"] },
       group: S, name: S,
