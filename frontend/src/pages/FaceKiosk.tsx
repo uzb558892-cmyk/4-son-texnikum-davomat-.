@@ -243,18 +243,18 @@ export default function FaceKiosk() {
         setFaceBox(mapBoxToVideoOverlay(det.detection.box, norm.scale, video));
         const probe = det.descriptor;
         setStatusText("Bazada mos yuz qidirilmoqda...");
-        const matched: Array<{ student: StudentItem; distance: number; similarity: number }> = [];
+        let validVecs = 0; let minDist = 999; const matched: Array<{ student: StudentItem; distance: number; similarity: number }> = [];
         for (const row of descriptors) {
           const st = studentsById.get(row.student_id);
           if (!st) continue;
           const vec = toFloat32Array(row.descriptor);
           if (!vec || vec.length !== probe.length) continue;
-          const distance = faceapi.euclideanDistance(probe, vec);
+          validVecs++; const distance = faceapi.euclideanDistance(probe, vec); if (distance < minDist) minDist = distance;
           if (distance < MATCH_THRESHOLD) matched.push({ student: st, distance, similarity: Math.max(0, Math.min(100, Math.round((1 - distance) * 100))) });
         }
         matched.sort((a, b) => a.distance - b.distance);
         if (!matched.length) {
-          setStatusText(`Yuz aniqlandi, lekin bazadagi ${descriptors.length} ta namunaga mos kelmadi.`);
+          setStatusText(`Yuz bor | baza: ${descriptors.length} | yaroqli: ${validVecs} | minDist: ${minDist < 900 ? minDist.toFixed(2) : "yoq"}`);
           returnToScannerAfter(1200); return;
         }
         const best = matched[0];
