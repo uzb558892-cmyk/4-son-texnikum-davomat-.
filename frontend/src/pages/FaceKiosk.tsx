@@ -11,7 +11,8 @@ interface CandidateView extends FaceMatchCandidate { student: StudentItem; }
 interface KioskBanner { tone: "success" | "warn" | "info" | "error"; title: string; subtitle?: string; }
 interface FaceOvalBox { left: number; top: number; width: number; height: number; }
 
-const MATCH_THRESHOLD = 0.65;
+const MATCH_THRESHOLD = 0.5;
+const PARAS = [1, 2, 3, 4];
 const MAX_CANVAS_WIDTH = 640;
 const PRIMARY_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/";
 const FALLBACK_MODEL_URL = "https://unpkg.com/@vladmandic/face-api/model/";
@@ -103,6 +104,8 @@ export default function FaceKiosk() {
   const [cameraError, setCameraError] = useState<string>("");
   const [faceBox, setFaceBox] = useState<FaceOvalBox | null>(null);
   const todayStr = useMemo(() => todayTashkent(), []);
+  const [para, setPara] = useState<number>(1);
+  const [testMode, setTestMode] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -184,33 +187,48 @@ export default function FaceKiosk() {
 
   const processSelectedStudent = useCallback(async (student: StudentItem, similarity?: number) => {
     if (!orgId || !student?.id) return;
+    if (testMode) {
+      playBeep("ok");
+      setAmbiguousCandidates([]);
+      setBanner({ tone: "info", title: `Sinov: ${student.full_name}`, subtitle: `Moslik ${similarity ?? 0}% · bazaga yozilmadi` });
+      returnToScannerAfter(RESULT_HOLD_MS); return;
+    }
+    const day = todayTashkent();
+    const key = `${student.id}:${day}:${para}`;
     const now = Date.now();
-    if (now < (cooldownMapRef.current.get(student.id) || 0)) {
+    if (now < (cooldownMapRef.current.get(key) || 0)) {
       setBanner({ tone: "info", title: "Face ID qilib bo'lgansiz", subtitle: `${student.full_name}${student.group_name ? ` · ${student.group_name}` : ""}` });
       setStatusText(`${student.full_name} allaqachon tekshirilgan.`); returnToScannerAfter(RESULT_HOLD_MS); return;
     }
     let alreadyMarked = false;
     try {
-      const { data, error } = await db().from("attendance").select("id, status").eq("organization_id", orgId).eq("student_id", student.id).eq("lesson_date", todayStr).limit(1);
+      const { data, error } = await db().from("attendance").select("id, status").eq("organization_id", orgId).eq("student_id", student.id).eq("lesson_date", day).eq("para", para).limit(1);
+      if (error) throw error;
       if (!error && Array.isArray(data) && data.length > 0) alreadyMarked = true;
-    } catch {}
-    cooldownMapRef.current.set(student.id, now + COOLDOWN_MS);
+    } catch {
+      playBeep("alert");
+      setBanner({ tone: "error", title: "Tasdiqlanmadi", subtitle: "Oldingi davomatni tekshirib bo'lmadi. Internetni ko'ring." });
+      returnToScannerAfter(RESULT_HOLD_MS); return;
+    }
     setAmbiguousCandidates([]);
     if (alreadyMarked) {
-      setBanner({ tone: "info", title: "Face ID qilib bo'lgansiz", subtitle: `${student.full_name}${student.group_name ? ` · ${student.group_name}` : ""}` });
+      cooldownMapRef.current.set(key, now + COOLDOWN_MS);
+      setBanner({ tone: "info", title: "Bu para uchun davomat bor", subtitle: `${student.full_name}${student.group_name ? ` · ${student.group_name}` : ""}` });
       setStatusText(`${student.full_name} davomati allaqachon qayd etilgan.`); returnToScannerAfter(RESULT_HOLD_MS); return;
     }
     try {
-      await attendanceService.save([{ student_id: student.id, group_id: student.group_id, date: todayStr, lesson: 1, status: "present", skip_after: null }]);
+      await attendanceService.save([{ student_id: student.id, group_id: student.group_id, date: day, lesson: para, status: "present", skip_after: null }]);
+      cooldownMapRef.current.set(key, now + COOLDOWN_MS);
       playBeep("ok");
       setBanner({ tone: "success", title: `✓ ${student.full_name}`, subtitle: `${student.group_name ? `${student.group_name} · ` : ""}Keldi${similarity !== undefined ? ` (${similarity}%)` : ""}` });
       setStatusText(`Davomat saqlandi: ${student.full_name}.`);
     } catch (err: unknown) {
       const m = err instanceof Error ? err.message : "Qayta urining";
+      playBeep("alert");
       setBanner({ tone: "error", title: "Davomatni saqlashda xatolik", subtitle: m }); setStatusText(`Saqlash xatosi: ${m}`);
     }
     returnToScannerAfter(RESULT_HOLD_MS);
-  }, [orgId, todayStr, returnToScannerAfter]);
+  }, [orgId, para, testMode, returnToScannerAfter]);
 
   const startKiosk = useCallback(async () => {
     setCameraError("");
@@ -254,8 +272,10 @@ export default function FaceKiosk() {
         }
         matched.sort((a, b) => a.distance - b.distance);
         if (!matched.length) {
-          setStatusText(`Yuz bor | baza: ${descriptors.length} | yaroqli: ${validVecs} | minDist: ${minDist < 900 ? minDist.toFixed(2) : "yoq"}`);
-          returnToScannerAfter(1200); return;
+          playBeep("alert");
+          const pct = minDist < 900 ? Math.max(0, Math.round((1 - minDist) * 100)) : 0;
+          setBanner({ tone: "error", title: "Tasdiqlanmadi", subtitle: validVecs ? `Mos yuz topilmadi (eng yaqin ${pct}%)` : "Bazada yuz namunasi yo'q" });
+          returnToScannerAfter(RESULT_HOLD_MS); return;
         }
         const best = matched[0];
         const close = matched.filter((x) => x.distance - best.distance < 0.08);
@@ -266,7 +286,7 @@ export default function FaceKiosk() {
           setBanner({ tone: "warn", title: "Bir nechta o'xshash nomzod topildi", subtitle: "Navbatchi o'quvchidan so'rab to'g'risini tanlang" });
           setStatusText("Bir nechta nomzod topildi — tanlov kutilmoqda.");
         }
-      } catch { setFaceBox(null); setStatusText("Tekshiruv vaqtida xatolik yuz berdi."); busyRef.current = false; setScanning(false); }
+      } catch { setFaceBox(null); setStatusText("Tekshiruv vaqtida xatolik yuz berdi."); playBeep("alert"); setBanner({ tone: "error", title: "Tasdiqlanmadi", subtitle: "Tekshiruvda xatolik" }); returnToScannerAfter(RESULT_HOLD_MS); }
     }, SCAN_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [running, modelsLoaded, descriptors, studentsById, ambiguousCandidates.length, processSelectedStudent, returnToScannerAfter]);
@@ -302,6 +322,16 @@ export default function FaceKiosk() {
             </button>
           )}
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {PARAS.map((p) => (
+          <button key={p} type="button" disabled={scanning || ambiguousCandidates.length > 0} onClick={() => setPara(p)} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${para === p ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-slate-700"}`}>
+            {p}-para
+          </button>
+        ))}
+        <button type="button" disabled={scanning || ambiguousCandidates.length > 0} onClick={() => setTestMode((v) => !v)} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${testMode ? "border-amber-500 bg-amber-100 text-amber-900" : "border-slate-300 bg-white text-slate-700"}`}>
+          {testMode ? "Sinov: yoniq (yozilmaydi)" : "Test Matching"}
+        </button>
       </div>
       {cameraError && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{cameraError}</div>}
       <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-black">
