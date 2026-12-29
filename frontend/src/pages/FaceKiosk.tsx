@@ -8,6 +8,7 @@ import { useAsync } from '../hooks/useAsync';
 import { dutyService, todayTashkent } from '../services/dutyService';
 import { faceService, type FaceDescriptorRow } from '../services/faceService';
 import { db } from '../services/supabase';
+import { teacherOversightService, type KioskMode } from '../services/teacherOversightService';
 
 interface StudentItem { id: string; full_name: string; group_id?: string | null; group_name?: string; }
 interface CandidateView extends StudentItem { similarity: number; }
@@ -190,6 +191,37 @@ export default function FaceKiosk() {
   const [cameraError, setCameraError] = useState('');
   const [faceBox, setFaceBox] = useState<FaceOvalBox | null>(null);
   const [testMode, setTestMode] = useState(false);
+  const [kioskMode, setKioskMode] = useState<KioskMode>('students');
+  const [selectedPara, setSelectedPara] = useState<number>(FACE_ID_PARA);
+  const [teacherInput, setTeacherInput] = useState('');
+  const [enrolledTeachers, setEnrolledTeachers] = useState(() => teacherOversightService.listTeachers(orgId));
+
+  useEffect(() => {
+    setEnrolledTeachers(teacherOversightService.listTeachers(orgId));
+  }, [orgId]);
+
+  const handleTeacherVerify = useCallback(async (tokenOrName?: string) => {
+    const target = (tokenOrName ?? teacherInput).trim();
+    if (!target) {
+      playBeep('alert');
+      setBanner({ tone: 'warn', title: 'Token yoki ism kiriting', subtitle: "O'qituvchi Face ID tokeni yoki F.I.Sh. ni tanlang." });
+      return;
+    }
+    const res = await teacherOversightService.verifyTeacherFace({
+      faceTokenOrName: target,
+      para: selectedPara,
+      verifiedBy: user?.full_name || user?.email || 'navbatchi',
+      orgId,
+    });
+    setEnrolledTeachers(teacherOversightService.listTeachers(orgId));
+    if (res.ok) {
+      playBeep('ok');
+      setBanner({ tone: 'success', title: "DARS O'TDI (TASDIQLANDI)", subtitle: res.message });
+    } else {
+      playBeep('alert');
+      setBanner({ tone: 'error', title: 'Tasdiqlanmadi', subtitle: res.message });
+    }
+  }, [teacherInput, selectedPara, user, orgId]);
   const [engine, setEngine] = useState<'faceapi' | 'human'>('human');
   const todayStr = useMemo(() => todayTashkent(), []);
 
@@ -313,7 +345,7 @@ export default function FaceKiosk() {
         const { error: rpcErr } = await db().rpc('mark_attendance', {
           p_student_id: student.id,
           p_lesson_date: day,
-          p_para: FACE_ID_PARA,
+          p_para: selectedPara,
           p_status: 'present',
           p_note: similarity !== undefined ? `Face ID (Human AI): ${similarity}%` : 'Face ID (Human AI)',
         });
@@ -475,6 +507,72 @@ export default function FaceKiosk() {
         </div>
       </div>
       {cameraError && <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{cameraError}</div>}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-3 shadow-sm">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setKioskMode('students')}
+            className={`rounded-xl px-3.5 py-2 text-sm font-semibold ${kioskMode === 'students' ? 'bg-blue-600 text-white' : 'border text-slate-700'}`}
+          >
+            O'quvchilar davomati
+          </button>
+          <button
+            type="button"
+            onClick={() => setKioskMode('teachers')}
+            className={`rounded-xl px-3.5 py-2 text-sm font-semibold ${kioskMode === 'teachers' ? 'bg-emerald-600 text-white' : 'border text-slate-700'}`}
+          >
+            O'qituvchilar davomati
+          </button>
+        </div>
+        <div className="flex items-center gap-2 text-sm">
+          <span className="font-medium text-slate-600">Para:</span>
+          <select
+            value={selectedPara}
+            onChange={(e) => setSelectedPara(Number(e.target.value))}
+            className="rounded-xl border px-3 py-1.5 font-semibold"
+          >
+            <option value={1}>1-para</option>
+            <option value={2}>2-para</option>
+            <option value={3}>3-para</option>
+            <option value={4}>4-para</option>
+          </select>
+        </div>
+      </div>
+      {kioskMode === 'teachers' && (
+        <div className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <div className="text-sm font-bold text-emerald-950">O'qituvchi Face ID tasdig'i ({selectedPara}-para — dars o'tdi)</div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              value={teacherInput}
+              onChange={(e) => setTeacherInput(e.target.value)}
+              placeholder="Face ID token (masalan: FACE_T_101) yoki F.I.Sh."
+              className="min-w-[220px] flex-1 rounded-xl border bg-white px-3 py-2 text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => void handleTeacherVerify()}
+              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white"
+            >
+              Dars o'tdi deb tasdiqlash
+            </button>
+          </div>
+          {enrolledTeachers.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {enrolledTeachers.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => { setTeacherInput(t.face_token); void handleTeacherVerify(t.face_token); }}
+                  className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-medium text-emerald-900"
+                >
+                  {t.full_name} ({t.rating} ball)
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <div className="relative overflow-hidden rounded-2xl border bg-black">
         {faceBox && <div style={{ left: `${faceBox.left}px`, top: `${faceBox.top}px`, width: `${faceBox.width}px`, height: `${faceBox.height}px` }} className="pointer-events-none absolute z-10 rounded-full border-2 border-emerald-400" />}
         <video ref={videoRef} playsInline muted className="h-[420px] w-full object-cover" />

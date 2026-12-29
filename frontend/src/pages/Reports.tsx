@@ -17,6 +17,7 @@ import { PERIOD_LABEL } from '../utils/constants';
 import { formatDate, todayISO } from '../utils/format';
 import { exportExcel, exportWord, printHtml, tableHtml } from '../utils/export';
 import type { ReportGroupBy, ReportPeriod, ReportRow } from '../types';
+import { teacherOversightService, type AcademicAlert } from '../services/teacherOversightService';
 
 type DayMark = '+' | '-' | '·';
 
@@ -54,6 +55,47 @@ export default function Reports() {
   const [dailyParas, setDailyParas] = useState<number[]>([1, 2, 3]);
 
   const [holidays, setHolidays] = useState<NonWorkingDay[]>([]);
+  const [checkPara, setCheckPara] = useState<number>(2);
+  const [academicAlerts, setAcademicAlerts] = useState<AcademicAlert[]>(() => teacherOversightService.listAlerts(todayISO(), activeOrganizationId));
+  const [dailySummaryText, setDailySummaryText] = useState<string>(() => teacherOversightService.buildDailyReportText(todayISO(), activeOrganizationId));
+  const [schedGroup, setSchedGroup] = useState('');
+  const [schedSubject, setSchedSubject] = useState('');
+  const [schedTeacherId, setSchedTeacherId] = useState('');
+  const teachersForSchedule = teacherOversightService.listTeachers(activeOrganizationId);
+
+  const handleAddLessonSchedule = () => {
+    try {
+      const tid = schedTeacherId || teachersForSchedule[0]?.id || '';
+      teacherOversightService.addLessonSchedule({
+        lessonDate: date,
+        para: checkPara,
+        groupName: schedGroup,
+        subject: schedSubject,
+        teacherId: tid,
+        orgId: activeOrganizationId,
+      });
+      setSchedGroup('');
+      setSchedSubject('');
+      setDailySummaryText(teacherOversightService.buildDailyReportText(date, activeOrganizationId));
+    } catch (e: unknown) {
+      setDailySummaryText(e instanceof Error ? e.message : 'Xatolik');
+    }
+  };
+
+  const handleRunAcademicCheck = () => {
+    const alerts = teacherOversightService.checkUnverifiedAfterPara({
+      lessonDate: date,
+      para: checkPara,
+      orgId: activeOrganizationId,
+    });
+    setAcademicAlerts(alerts);
+    setDailySummaryText(teacherOversightService.buildDailyReportText(date, activeOrganizationId));
+  };
+
+  const handleGenerateDailyReport = () => {
+    setAcademicAlerts(teacherOversightService.listAlerts(date, activeOrganizationId));
+    setDailySummaryText(teacherOversightService.buildDailyReportText(date, activeOrganizationId));
+  };
 
   useEffect(() => {
     let active = true;
@@ -442,5 +484,50 @@ export default function Reports() {
       <DataTable columns={cols} rows={rows} rowKey={(r) => r.key} loading={report.loading} pageSize={15} />
     </>
     </PremiumGate>
+      <div className="mt-6 space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">O'quv bo'limi nazorati va Kunlik hisobot</h2>
+            <p className="text-xs text-slate-500">2-para yoki tanlangan para tugagach tasdiqlanmagan darslar uchun O'quv bo'limiga ogohlantirish chiqaradi.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={checkPara}
+              onChange={(e) => setCheckPara(Number(e.target.value))}
+              className="rounded-xl border px-3 py-2 text-sm font-semibold"
+            >
+              <option value={1}>1-para</option>
+              <option value={2}>2-para</option>
+              <option value={3}>3-para</option>
+              <option value={4}>4-para</option>
+            </select>
+            <Button type="button" onClick={handleRunAcademicCheck}>2-para / Para tekshiruvi (O'quv bo'limi)</Button>
+            <Button type="button" onClick={handleGenerateDailyReport}>Kunlik hisobot</Button>
+          </div>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-4">
+          <Select value={schedTeacherId || teachersForSchedule[0]?.id || ''} onChange={(e) => setSchedTeacherId(e.target.value)}>
+            {teachersForSchedule.length === 0 ? (
+              <option value="">Avval o'qituvchi qo'shing</option>
+            ) : (
+              teachersForSchedule.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)
+            )}
+          </Select>
+          <Input placeholder="Guruh (masalan: 22-AT)" value={schedGroup} onChange={(e) => setSchedGroup(e.target.value)} />
+          <Input placeholder="Fan nomi" value={schedSubject} onChange={(e) => setSchedSubject(e.target.value)} />
+          <Button type="button" onClick={handleAddLessonSchedule}>Dars jadvalga qo'shish</Button>
+        </div>
+        {academicAlerts.length > 0 && (
+          <div className="space-y-2">
+            {academicAlerts.map((al) => (
+              <div key={al.id} className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-950">
+                {al.message}
+              </div>
+            ))}
+          </div>
+        )}
+        <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3 text-xs text-slate-100 whitespace-pre-wrap">{dailySummaryText}</pre>
+      </div>
+    </div>
   );
 }
