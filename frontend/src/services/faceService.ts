@@ -169,7 +169,7 @@ export const faceService = {
       const payload = limited.map((descriptor, idx) => ({
         organization_id: organizationId,
         student_id: studentId,
-        sample_index: 100 + idx + 1,
+        sample_index: idx + 1,
         descriptor,
         model_version: 'vladmandic-human-faceres-v1',
       }));
