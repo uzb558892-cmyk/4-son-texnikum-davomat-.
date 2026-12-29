@@ -1,4 +1,4 @@
-import { detectFaceHuman, compareEmbeddingsHuman } from "../lib/humanFace";
+import { detectFaceHuman, compareEmbeddingsHuman, getHuman } from "../lib/humanFace";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as faceapi from '@vladmandic/face-api';
 import { useOrganization } from '../context/OrganizationContext';
@@ -185,31 +185,18 @@ export default function FaceKiosk() {
 
   useEffect(() => {
     let active = true;
-    const loadFrom = async (url: string) => {
-      await Promise.all([
-        faceapi.nets.ssdMobilenetv1.loadFromUri(url),
-        faceapi.nets.tinyFaceDetector.loadFromUri(url),
-        faceapi.nets.faceLandmark68Net.loadFromUri(url),
-        faceapi.nets.faceRecognitionNet.loadFromUri(url),
-      ]);
-    };
     (async () => {
       try {
-        setStatusText('Modellar yuklanmoqda...');
-        await loadFrom(PRIMARY_MODEL_URL);
+        setStatusText('Human AI modellari yuklanmoqda...');
+        await getHuman();
         if (!active) return;
         setModelsLoaded(true);
-        setStatusText('Modellar tayyor.');
-      } catch {
-        try {
-          await loadFrom(FALLBACK_MODEL_URL);
-          if (!active) return;
-          setModelsLoaded(true);
-          setStatusText('Modellar tayyor (unpkg).');
-        } catch {
-          if (!active) return;
-          setCameraError('Modellarni yuklab bo‘lmadi.');
-        }
+        setStatusText('Human AI tayyor (oflayn).');
+      } catch (err) {
+        if (!active) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        setCameraError('Human AI modellarini yuklab bo‘lmadi: ' + msg);
+        setStatusText('Model xatosi.');
       }
     })();
     return () => { active = false; };
