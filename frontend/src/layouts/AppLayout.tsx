@@ -28,7 +28,7 @@ const NAV: NavItem[] = [
   { to: '/ogohlantirishlar', label: 'Ogohlantirishlar', short: 'Xatlar', icon: 'alert', roles: [...ALL, 'davomatchi'] },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'report', roles: [...ALL, 'davomatchi'] },
   { to: '/dars-jadvali', label: 'Dars jadvali', short: 'Jadval', icon: 'report', roles: ALL },
-  { to: '/oquv-bolimi', label: "O'quv bo'limi", short: "O'quv bo'limi", icon: 'alert', roles: ALL }
+  { to: '/oquv-bolimi', label: "O'quv bo'limi", short: "O'quv bo'limi", icon: 'alert', roles: ALL  },
   { to: '/navbatchilar', label: 'Navbatchilar jadvali', icon: 'users', roles: ['admin', 'manaviyatchi', 'direktor'] },
   { to: '/foydalanuvchilar', label: 'Foydalanuvchilar', icon: 'users', roles: ['admin'] },
   { to: '/ai-yordamchi', label: 'AI yordamchi', icon: 'report', roles: ['admin', 'direktor'] },
