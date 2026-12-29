@@ -7,6 +7,7 @@ import AppLayout from './layouts/AppLayout';
 import { useAuth } from './context/AuthContext';
 import { OrganizationProvider } from './context/OrganizationContext';
 import type { Role } from './types';
+import { isAcademicDepartmentUser } from './services/teacherOversightService';
 
 const Login = lazy(() => import('./pages/Login'));
 const KirishHavola = lazy(() => import('./pages/KirishHavola'));
@@ -58,6 +59,14 @@ const HOME: Record<Role, string> = {
   davomatchi_plus: '/dars-jadvali',
   teacher: '/dars-jadvali'
 };
+
+function AcademicDepartmentRoute({ children }: { children: JSX.Element }) {
+  const { user, loading } = useAuth();
+  if (loading) return <Splash />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isAcademicDepartmentUser(user)) return <Navigate to="/" replace />;
+  return children;
+}
 
 function Home() {
   const { user, loading } = useAuth();

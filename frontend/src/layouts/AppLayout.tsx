@@ -7,6 +7,7 @@ import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
 import { dutyService } from '../services/dutyService';
 import { APP_NAME, ROLE_LABEL } from '../utils/constants';
+import { isAcademicDepartmentUser } from '../services/teacherOversightService';
 import { cx } from '../utils/format';
 import type { Role } from '../types';
 import { canUseAssistant } from '../utils/aiAccess';
@@ -59,6 +60,7 @@ export default function AppLayout() {
     if (n.to === '/ai-yordamchi') return canUseAssistant(user);
     if (n.to === '/kiosk' && user.role === 'navbatchi') return meOnDutyToday;
     if (n.to === '/davomat-belgilash' && user?.role !== 'admin' && user?.role !== 'davomatchi' && user?.role !== 'davomatchi_plus' && user?.role !== 'teacher') return meOnDutyToday;
+    if (n.to === '/oquv-bolimi') return isAcademicDepartmentUser(user);
     return true;
   });
   const bottomItems = items.filter((n) => BOTTOM.includes(n.to));

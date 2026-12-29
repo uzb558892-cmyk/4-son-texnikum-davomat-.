@@ -468,3 +468,28 @@ export function runAutomaticParaCheckIfDue(orgId?: string | null, nowDate = new 
   }
   return teacherOversightService.listAlerts(day, orgId);
 }
+
+const STORAGE_ACADEMIC_EMAIL = 'texnikum_academic_dept_email_v1';
+const DEFAULT_ACADEMIC_EMAIL = 'oquv.bolimi@texnikum.uz';
+
+export function getAcademicAccountEmail(): string {
+  const saved = readJson<string>(STORAGE_ACADEMIC_EMAIL, '');
+  return (saved || DEFAULT_ACADEMIC_EMAIL).trim().toLowerCase();
+}
+
+export function setAcademicAccountEmail(email: string): string {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) {
+    throw new Error("O'quv bo'limi akkaunti emailini kiriting.");
+  }
+  writeJson(STORAGE_ACADEMIC_EMAIL, normalized);
+  return normalized;
+}
+
+export function isAcademicDepartmentUser(user?: { email?: string | null; full_name?: string | null; role?: string | null } | null): boolean {
+  if (!user) return false;
+  const targetEmail = getAcademicAccountEmail();
+  const userEmail = (user.email || '').trim().toLowerCase();
+  if (userEmail && userEmail === targetEmail) return true;
+  return false;
+}

@@ -15,7 +15,7 @@ import { ErrorBox, Toast } from '../components/Feedback';
 import { ROLE_LABEL } from '../utils/constants';
 import { errorMessage } from '../utils/format';
 import type { NewUserInput, Role } from '../types';
-import { teacherOversightService } from '../services/teacherOversightService';
+import { getAcademicAccountEmail, setAcademicAccountEmail, teacherOversightService } from '../services/teacherOversightService';
 
 type UserForm = NewUserInput & { phone: string; job_title: string };
 
@@ -51,6 +51,17 @@ export default function Users() {
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
   const [tFullName, setTFullName] = useState('');
   const [tFaceToken, setTFaceToken] = useState('');
+  const [academicEmail, setAcademicEmail] = useState(() => getAcademicAccountEmail());
+
+  const handleSaveAcademicEmail = () => {
+    try {
+      const saved = setAcademicAccountEmail(academicEmail);
+      setAcademicEmail(saved);
+      notify(`O'quv bo'limi oynasi faqat ${saved} akkauntiga biriktirildi`, 'ok');
+    } catch (e: unknown) {
+      notify(errorMessage(e), 'err');
+    }
+  };
   const [teachersList, setTeachersList] = useState(() => teacherOversightService.listTeachers(activeOrganizationId));
 
   const handleEnrollTeacherFace = () => {
@@ -511,8 +522,21 @@ export default function Users() {
       )}
 
       {toast && <Toast message={toast.m} tone={toast.t} />}
-    </>
       <div className="mt-6 rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
+          <div className="text-sm font-bold text-indigo-950">O'quv bo'limi oynasi uchun yagona akkaunt</div>
+          <p className="mt-0.5 text-xs text-slate-600">Faqat shu email bilan kirgan foydalanuvchi "O'quv bo'limi" oynasini ko'ra oladi.</p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <Input
+              type="email"
+              placeholder="oquv.bolimi@texnikum.uz"
+              value={academicEmail}
+              onChange={(e) => setAcademicEmail(e.target.value)}
+              className="min-w-[240px] flex-1 bg-white"
+            />
+            <Button type="button" onClick={handleSaveAcademicEmail}>Akkauntni saqlash</Button>
+          </div>
+        </div>
         <h2 className="text-base font-bold text-slate-900">O'qituvchini Face ID'dan ro'yxatga olish</h2>
         <p className="mt-1 text-xs text-slate-500">Kioskda o'qituvchi dars o'tganini tasdiqlashi va reyting yuritishi uchun Face ID tokenini biriktiring.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -531,6 +555,6 @@ export default function Users() {
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }
