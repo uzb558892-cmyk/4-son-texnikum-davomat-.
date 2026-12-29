@@ -155,7 +155,13 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
       setStatusMsg(`Face ID saqlandi (${studentName ? studentName + " · " : ""}${saved.length}/3 namuna).`);
       stopCamera();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Face ID ni saqlashda xatolik yuz berdi.");
+      const msg = err instanceof Error
+        ? err.message
+        : (err && typeof err === "object" && "message" in err)
+          ? String((err as { message: unknown }).message)
+          : "Face ID ni saqlashda xatolik yuz berdi.";
+      console.error("Save Human ID error:", err);
+      setErrorMsg(msg);
       stopCamera();
     }
   };
