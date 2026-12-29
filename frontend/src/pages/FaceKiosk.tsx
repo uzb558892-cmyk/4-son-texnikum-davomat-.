@@ -18,7 +18,7 @@ const PRIMARY_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/mod
 const FALLBACK_MODEL_URL = 'https://unpkg.com/@vladmandic/face-api/model/';
 const COOLDOWN_MS = 45_000;
 const RESULT_HOLD_MS = 3_000;
-const SCAN_INTERVAL_MS = 1_200;
+const SCAN_INTERVAL_MS = 350;
 
 function playBeep(kind: 'ok' | 'alert') {
   try {
@@ -75,6 +75,20 @@ function mapBoxToVideoOverlay(
   };
 }
 
+function dist2d(a: { x: number; y: number }, b: { x: number; y: number }) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+function eyeEAR(pts: { x: number; y: number }[]) {
+  if (!pts || pts.length < 6) return 0.3;
+  const v1 = dist2d(pts[1], pts[5]);
+  const v2 = dist2d(pts[2], pts[4]);
+  const h = dist2d(pts[0], pts[3]);
+  return h > 0 ? (v1 + v2) / (2 * h) : 0.3;
+}
+function computeEAR(landmarks: faceapi.FaceLandmarks68) {
+  return (eyeEAR(landmarks.getLeftEye()) + eyeEAR(landmarks.getRightEye())) / 2;
+}
+
 async function detectFaceTwoStage(canvas: HTMLCanvasElement) {
   let det = await faceapi.detectSingleFace(canvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 })).withFaceLandmarks().withFaceDescriptor();
   if (!det) {
@@ -108,6 +122,7 @@ export default function FaceKiosk() {
   const cooldownMapRef = useRef(new Map());
   const resultTimerRef = useRef<number | null>(null);
   const busyRef = useRef(false);
+  const blinkPhaseRef = useRef(0); // 0: kutish, 1: yopildi
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [statusText, setStatusText] = useState('Modellar yuklanmoqda...');
   const [running, setRunning] = useState(false);
@@ -159,6 +174,7 @@ export default function FaceKiosk() {
       setBanner(null);
       setAmbiguousCandidates([]);
       setFaceBox(null);
+      blinkPhaseRef.current = 0;
       busyRef.current = false;
       setScanning(true);
       setStatusText('Kamera faol — yuz kutilmoqda...');
@@ -306,6 +322,28 @@ export default function FaceKiosk() {
         const det = await detectFaceTwoStage(norm.canvas);
         if (!det) { setFaceBox(null); busyRef.current = false; return; }
         setFaceBox(mapBoxToVideoOverlay(det.detection.box, norm.scale, video));
+        if (!testMode) {
+          const ear = computeEAR(det.landmarks);
+          if (blinkPhaseRef.current === 0) {
+            if (ear < 0.22) {
+              blinkPhaseRef.current = 1;
+              setStatusText("Yaxshi, endi ko‘zingizni oching...");
+            } else {
+              setStatusText("Jonli tekshiruv: ko‘zingizni pirpirating");
+            }
+            busyRef.current = false;
+            return;
+          }
+          if (blinkPhaseRef.current === 1) {
+            if (ear > 0.25) {
+              blinkPhaseRef.current = 0;
+              setStatusText("Tasdiqlandi — solishtirilmoqda...");
+            } else {
+              busyRef.current = false;
+              return;
+            }
+          }
+        }
         const matches: { student: StudentItem; dist: number; sim: number }[] = [];
         for (const row of descriptors) {
           const st = studentsById.get(row.student_id);
@@ -334,7 +372,7 @@ export default function FaceKiosk() {
       }
     }, SCAN_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [running, modelsLoaded, ambiguousCandidates.length, descriptors, studentsById, processSelectedStudent, returnToScannerAfter]);
+  }, [running, modelsLoaded, testMode, ambiguousCandidates.length, descriptors, studentsById, processSelectedStudent, returnToScannerAfter]);
 
   useEffect(() => {
     if (prevFacingRef.current === facingMode) return;
