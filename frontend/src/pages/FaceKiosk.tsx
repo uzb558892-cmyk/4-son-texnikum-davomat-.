@@ -281,7 +281,20 @@ export default function FaceKiosk() {
       }
       const day = todayTashkent();
       const now = Date.now();
-      if (now - (cooldownMapRef.current.get(student.id) || 0) < COOLDOWN_MS) return;
+      const lastLockedAt = cooldownMapRef.current.get(student.id) || 0;
+
+      if (now - lastLockedAt < COOLDOWN_MS) {
+        cooldownMapRef.current.set(student.id, now);
+        setAmbiguousCandidates([]);
+        playBeep('ok');
+        setBanner({
+          tone: 'info',
+          title: 'Siz hozir Face ID qilib bo‘ldingiz',
+          subtitle: `${student.full_name} • 30 soniya qulf`,
+        });
+        returnToScannerAfter(RESULT_HOLD_MS);
+        return;
+      }
 
       try {
         const { error: rpcErr } = await db().rpc('mark_attendance', {
@@ -297,7 +310,11 @@ export default function FaceKiosk() {
             cooldownMapRef.current.set(student.id, now);
             setAmbiguousCandidates([]);
             playBeep('ok');
-            setBanner({ tone: 'info', title: 'Bugun davomat olingan.', subtitle: student.full_name });
+            setBanner({
+              tone: 'info',
+              title: 'Siz ertalab qilib bo‘lgansiz',
+              subtitle: student.full_name,
+            });
             returnToScannerAfter(RESULT_HOLD_MS);
             return;
           }
