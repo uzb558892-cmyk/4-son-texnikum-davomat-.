@@ -314,7 +314,9 @@ export default function FaceKiosk() {
         setBanner({ tone: 'success', title: 'KELDI', subtitle: `${student.full_name}${similarity !== undefined ? ` • ${similarity}%` : ''}` });
       } catch (err: unknown) {
         playBeep('alert');
-        setBanner({ tone: 'error', title: 'Xatolik', subtitle: err instanceof Error ? err.message : 'Saqlanmadi' });
+        const msg = (err && typeof err === 'object' && 'message' in err) ? String((err as { message: unknown }).message) : 'Saqlanmadi';
+        console.error('Attendance insert error:', err);
+        setBanner({ tone: 'error', title: 'Xatolik', subtitle: msg });
       }
       returnToScannerAfter(RESULT_HOLD_MS);
     },
