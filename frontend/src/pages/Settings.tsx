@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import PageHeader from '../components/PageHeader';
 import { Field, Input } from '../components/Fields';
 import Button from '../components/Button';
+import Modal from '../components/Modal';
+import ProfileFaceEnroll from '../components/ProfileFaceEnroll';
 import { ROLE_LABEL } from '../utils/constants';
 import { errorMessage } from '../utils/format';
 import AppLockSettings from '../components/AppLockSettings';
@@ -16,6 +18,8 @@ export default function Settings() {
   const [pw2, setPw2] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const [faceOpen, setFaceOpen] = useState(false);
+  const [faceSavedNote, setFaceSavedNote] = useState<string | null>(null);
 
   async function changePassword(e: React.FormEvent) {
     e.preventDefault();
@@ -65,6 +69,19 @@ export default function Settings() {
                 </span>
               </dd>
             </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50/80 px-3.5 py-2.5">
+              <div>
+                <dt className="text-slate-500">Face ID</dt>
+                <dd className="text-xs text-slate-600">
+                  {faceSavedNote ?? "Kioskda avtomatik kirish uchun o'z yuzingizni ro'yxatga oling"}
+                </dd>
+              </div>
+              {user?.id && (
+                <Button type="button" onClick={() => setFaceOpen(true)}>
+                  Face ID sozlash
+                </Button>
+              )}
+            </div>
           </dl>
         </div>
 
@@ -108,6 +125,21 @@ export default function Settings() {
           </div>
         </form>
       </div>
+
+      {user?.id && faceOpen && (
+        <Modal onClose={() => setFaceOpen(false)} title="Mening Face ID'm">
+          <ProfileFaceEnroll
+            profileId={user.id}
+            profileName={user.full_name}
+            onSaved={() => {
+              setFaceSavedNote("Face ID yuz namunasi saqlandi");
+              setFaceOpen(false);
+            }}
+            onClose={() => setFaceOpen(false)}
+          />
+        </Modal>
+      )}
+
       <AppLockSettings />
       <NonWorkingDaysSettings />
       {user?.can_set_theme && <ThemePicker />}

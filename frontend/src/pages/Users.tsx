@@ -11,12 +11,10 @@ import DataTable, { type Column } from '../components/DataTable';
 import { SearchInput, Field, Input, Select } from '../components/Fields';
 import Button from '../components/Button';
 import Modal from '../components/Modal';
-import ProfileFaceEnroll from '../components/ProfileFaceEnroll';
 import { ErrorBox, Toast } from '../components/Feedback';
 import { ROLE_LABEL } from '../utils/constants';
 import { errorMessage } from '../utils/format';
 import type { NewUserInput, Role } from '../types';
-import { getAcademicAccountEmail, setAcademicAccountEmail, teacherOversightService } from '../services/teacherOversightService';
 
 type UserForm = NewUserInput & { phone: string; job_title: string };
 
@@ -48,39 +46,8 @@ export default function Users() {
   const [adminForm, setAdminForm] = useState<NewAdminInput | null>(null);
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<UserRow | null>(null);
-  const [faceUser, setFaceUser] = useState<UserRow | null>(null);
   const [newPass, setNewPass] = useState('');
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
-  const [tFullName, setTFullName] = useState('');
-  const [tFaceToken, setTFaceToken] = useState('');
-  const [academicEmail, setAcademicEmail] = useState(() => getAcademicAccountEmail());
-
-  const handleSaveAcademicEmail = () => {
-    try {
-      const saved = setAcademicAccountEmail(academicEmail);
-      setAcademicEmail(saved);
-      notify(`O'quv bo'limi oynasi faqat ${saved} akkauntiga biriktirildi`, 'ok');
-    } catch (e: unknown) {
-      notify(errorMessage(e), 'err');
-    }
-  };
-  const [teachersList, setTeachersList] = useState(() => teacherOversightService.listTeachers(activeOrganizationId));
-
-  const handleEnrollTeacherFace = () => {
-    try {
-      const rec = teacherOversightService.enrollTeacher({
-        fullName: tFullName,
-        faceToken: tFaceToken,
-        orgId: activeOrganizationId,
-      });
-      setTeachersList(teacherOversightService.listTeachers(activeOrganizationId));
-      setTFullName('');
-      setTFaceToken('');
-      notify(`${rec.full_name} Face ID bazasiga qo'shildi`, 'ok');
-    } catch (e: unknown) {
-      notify(errorMessage(e), 'err');
-    }
-  };
 
   const notify = (m: string, t: 'ok' | 'err' = 'ok') => {
     setToast({ m, t });
@@ -297,9 +264,6 @@ export default function Users() {
           adminActions(u)
         ) : (
           <div className="flex justify-end gap-1.5">
-            <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setFaceUser(u)}>
-              Face ID
-            </Button>
             <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => openEdit(u)}>
               Tahrirlash
             </Button>
@@ -526,53 +490,7 @@ export default function Users() {
         </Modal>
       )}
 
-      {faceUser && (
-        <Modal title="Profil Face ID ro'yxatga olish" onClose={() => setFaceUser(null)}>
-          <ProfileFaceEnroll
-            profileId={faceUser.id}
-            profileName={faceUser.full_name}
-            onSaved={() => {
-              notify(`${faceUser.full_name} uchun Face ID saqlandi`, 'ok');
-            }}
-            onClose={() => setFaceUser(null)}
-          />
-        </Modal>
-      )}
-
       {toast && <Toast message={toast.m} tone={toast.t} />}
-      <div className="mt-6 rounded-2xl border bg-white p-4 shadow-sm">
-        <div className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
-          <div className="text-sm font-bold text-indigo-950">O'quv bo'limi oynasi uchun yagona akkaunt</div>
-          <p className="mt-0.5 text-xs text-slate-600">Faqat shu email bilan kirgan foydalanuvchi "O'quv bo'limi" oynasini ko'ra oladi.</p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            <Input
-              type="email"
-              placeholder="oquv.bolimi@texnikum.uz"
-              value={academicEmail}
-              onChange={(e) => setAcademicEmail(e.target.value)}
-              className="min-w-[240px] flex-1 bg-white"
-            />
-            <Button type="button" onClick={handleSaveAcademicEmail}>Akkauntni saqlash</Button>
-          </div>
-        </div>
-        <h2 className="text-base font-bold text-slate-900">O'qituvchini Face ID'dan ro'yxatga olish</h2>
-        <p className="mt-1 text-xs text-slate-500">Kioskda o'qituvchi dars o'tganini tasdiqlashi va reyting yuritishi uchun Face ID tokenini biriktiring.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <Input placeholder="O'qituvchi F.I.Sh." value={tFullName} onChange={(e) => setTFullName(e.target.value)} />
-          <Input placeholder="Face ID token (masalan: FACE_T_101)" value={tFaceToken} onChange={(e) => setTFaceToken(e.target.value)} />
-          <Button type="button" onClick={handleEnrollTeacherFace}>Face ID ro'yxatga olish</Button>
-        </div>
-        {teachersList.length > 0 && (
-          <div className="mt-4 space-y-1.5 text-sm">
-            {teachersList.map((t) => (
-              <div key={t.id} className="flex items-center justify-between rounded-xl border px-3 py-2">
-                <span className="font-medium">{t.full_name}</span>
-                <span className="text-xs text-slate-500">Token: {t.face_token} • Reyting: {t.rating} ball</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
     </>
   );
 }
