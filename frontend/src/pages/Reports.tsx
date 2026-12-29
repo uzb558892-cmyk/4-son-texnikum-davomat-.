@@ -482,8 +482,6 @@ export default function Reports() {
       </div>
       {report.error && <ErrorBox message={report.error} onRetry={report.reload} />}
       <DataTable columns={cols} rows={rows} rowKey={(r) => r.key} loading={report.loading} pageSize={15} />
-    </>
-    </PremiumGate>
       <div className="mt-6 space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -528,6 +526,7 @@ export default function Reports() {
         )}
         <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3 text-xs text-slate-100 whitespace-pre-wrap">{dailySummaryText}</pre>
       </div>
-    </div>
+    </>
+    </PremiumGate>
   );
 }
