@@ -11,6 +11,7 @@ import DataTable, { type Column } from '../components/DataTable';
 import { SearchInput, Field, Input, Select } from '../components/Fields';
 import Button from '../components/Button';
 import Modal from '../components/Modal';
+import ProfileFaceEnroll from '../components/ProfileFaceEnroll';
 import { ErrorBox, Toast } from '../components/Feedback';
 import { ROLE_LABEL } from '../utils/constants';
 import { errorMessage } from '../utils/format';
@@ -47,6 +48,7 @@ export default function Users() {
   const [adminForm, setAdminForm] = useState<NewAdminInput | null>(null);
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<UserRow | null>(null);
+  const [faceUser, setFaceUser] = useState<UserRow | null>(null);
   const [newPass, setNewPass] = useState('');
   const [toast, setToast] = useState<{ m: string; t: 'ok' | 'err' } | null>(null);
   const [tFullName, setTFullName] = useState('');
@@ -295,6 +297,9 @@ export default function Users() {
           adminActions(u)
         ) : (
           <div className="flex justify-end gap-1.5">
+            <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setFaceUser(u)}>
+              Face ID
+            </Button>
             <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => openEdit(u)}>
               Tahrirlash
             </Button>
@@ -518,6 +523,19 @@ export default function Users() {
               </Button>
             </div>
           </div>
+        </Modal>
+      )}
+
+      {faceUser && (
+        <Modal title="Profil Face ID ro'yxatga olish" onClose={() => setFaceUser(null)}>
+          <ProfileFaceEnroll
+            profileId={faceUser.id}
+            profileName={faceUser.full_name}
+            onSaved={() => {
+              notify(`${faceUser.full_name} uchun Face ID saqlandi`, 'ok');
+            }}
+            onClose={() => setFaceUser(null)}
+          />
         </Modal>
       )}
 

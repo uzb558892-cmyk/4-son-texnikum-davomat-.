@@ -1,3 +1,4 @@
+import { profileFaceService, type ProfileFaceDescriptorRow } from '../services/faceService';
 import { detectFaceHuman, compareEmbeddingsHuman, getHuman } from "../lib/humanFace";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as faceapi from '@vladmandic/face-api';
@@ -192,6 +193,8 @@ export default function FaceKiosk() {
   const [faceBox, setFaceBox] = useState<FaceOvalBox | null>(null);
   const [testMode, setTestMode] = useState(false);
   const [kioskMode, setKioskMode] = useState<KioskMode>('students');
+  const [profileDescriptors, setProfileDescriptors] = useState<ProfileFaceDescriptorRow[]>([]);
+  const [profilesById, setProfilesById] = useState<Map<string, { id: string; full_name: string; role?: string }>>(new Map());
   const [selectedPara, setSelectedPara] = useState<number>(FACE_ID_PARA);
   const [teacherInput, setTeacherInput] = useState('');
   const [enrolledTeachers, setEnrolledTeachers] = useState(() => teacherOversightService.listTeachers(orgId));
@@ -433,18 +436,28 @@ export default function FaceKiosk() {
             video
           ));
           const hMatches: { student: StudentItem; dist: number; sim: number }[] = [];
+          let closestStudent: { name: string; sim: number } | null = null;
           for (const row of descriptors) {
             const vec = toFloat32Array(row.descriptor);
             const st = studentsById.get(row.student_id);
             if (!st || !vec || vec.length !== emb.length) continue;
             const sim = compareEmbeddingsHuman(Array.from(vec), emb);
-            if (sim >= 45) {
+            if (!closestStudent || sim > closestStudent.sim) {
+              closestStudent = { name: st.full_name || 'O‘quvchi', sim };
+            }
+            if (sim >= 80) {
               hMatches.push({ student: st, dist: (100 - sim) / 100, sim });
             }
           }
           hMatches.sort((a, b) => b.sim - a.sim);
           if (!hMatches.length) {
-            setStatusText(descriptors.length ? 'Human AI: yuz mos kelmadi (vektor formatini tekshiring).' : 'Bazada yuz namunasi yo‘q.');
+            setStatusText(
+              closestStudent
+                ? `Mos kelmadi — eng yaqini: ${closestStudent.name} (${closestStudent.sim.toFixed(1)}%, chegara: 80%)`
+                : descriptors.length
+                  ? 'Human AI: yuz mos kelmadi (vektor formatini tekshiring).'
+                  : 'Bazada yuz namunasi yo‘q.'
+            );
             busyRef.current = false;
             return;
           }

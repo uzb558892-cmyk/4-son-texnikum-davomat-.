@@ -82,7 +82,7 @@ begin
            note           = coalesce(p_note, note),
            organization_id = v_student.organization_id,
            marked_by      = v_uid,
-           marked_at      = now()
+           updated_at      = now()
      where id = v_existing.id
     returning * into v_row;
     return v_row;

@@ -253,3 +253,64 @@ export const faceService = {
     return results.sort((a, b) => b.similarity - a.similarity);
   },
 };
+
+export interface ProfileFaceDescriptorRow {
+  id: string;
+  profile_id: string;
+  descriptor: number[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+export const profileFaceService = {
+  async getAll(): Promise<ProfileFaceDescriptorRow[]> {
+    const { data, error } = await db()
+      .from('profile_face_descriptors')
+      .select('id, profile_id, descriptor, created_at, updated_at');
+
+    if (error) throw error;
+    return (data ?? []) as ProfileFaceDescriptorRow[];
+  },
+
+  async getByProfileId(profileId: string): Promise<ProfileFaceDescriptorRow | null> {
+    const { data, error } = await db()
+      .from('profile_face_descriptors')
+      .select('id, profile_id, descriptor, created_at, updated_at')
+      .eq('profile_id', profileId)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data ?? null) as ProfileFaceDescriptorRow | null;
+  },
+
+  async saveDescriptor(profileId: string, descriptor: number[]): Promise<ProfileFaceDescriptorRow> {
+    if (!Array.isArray(descriptor) || descriptor.length < 64) {
+      throw new Error('Yuz namunasi noto‘g‘ri yoki olinmadi');
+    }
+
+    const { data, error } = await db()
+      .from('profile_face_descriptors')
+      .upsert(
+        {
+          profile_id: profileId,
+          descriptor,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'profile_id' }
+      )
+      .select('id, profile_id, descriptor, created_at, updated_at')
+      .single();
+
+    if (error) throw error;
+    return data as ProfileFaceDescriptorRow;
+  },
+
+  async deleteByProfileId(profileId: string): Promise<void> {
+    const { error } = await db()
+      .from('profile_face_descriptors')
+      .delete()
+      .eq('profile_id', profileId);
+
+    if (error) throw error;
+  },
+};
