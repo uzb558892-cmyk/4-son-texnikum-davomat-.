@@ -357,18 +357,20 @@ export default function FaceKiosk() {
       if (!norm) return;
       busyRef.current = true;
       try {
-        const det = await detectFaceTwoStage(norm.canvas);
-        if (!det) { setFaceBox(null); busyRef.current = false; return; }
-        setFaceBox(mapBoxToVideoOverlay(det.detection.box, norm.scale, video));
-        /* blink/liveness olib tashlandi — to‘g‘ridan-to‘g‘ri tanish */
-                if (engine === 'human') {
+        if (engine === 'human') {
           const hRes = await detectFaceHuman(video);
           const hFace = hRes.face?.[0];
-          const emb = Array.isArray(hFace?.embedding) ? hFace.embedding : [];
-          if (!hFace || !emb.length) {
+          const emb = hFace?.embedding ? Array.from(hFace.embedding) : [];
+          if (!hFace || !hFace.box || !emb.length) {
+            setFaceBox(null);
             busyRef.current = false;
             return;
           }
+          setFaceBox(mapBoxToVideoOverlay(
+            { x: hFace.box[0], y: hFace.box[1], width: hFace.box[2], height: hFace.box[3] },
+            norm.scale,
+            video
+          ));
           const hMatches: { student: StudentItem; dist: number; sim: number }[] = [];
           for (const row of descriptors) {
             const vec = toFloat32Array(row.descriptor);
@@ -388,53 +390,6 @@ export default function FaceKiosk() {
           await processSelectedStudent(hMatches[0].student, hMatches[0].sim);
           busyRef.current = false;
           return;
-        }
-        const matches: { student: StudentItem; dist: number; sim: number }[] = [];
-        for (const row of descriptors) {
-          const st = studentsById.get(row.student_id);
-          const vec = toFloat32Array(row.descriptor);
-          if (!st || !vec || vec.length !== det.descriptor.length) continue;
-          const dist = faceapi.euclideanDistance(det.descriptor, vec);
-          if (dist < MATCH_THRESHOLD) matches.push({ student: st, dist, sim: Math.max(0, Math.min(100, Math.round((1 - dist) * 100))) });
-        }
-        matches.sort((a, b) => a.dist - b.dist);
-        const bestByStudent = new Map<string, { student: StudentItem; dist: number; sim: number }>();
-        for (const m of matches) {
-          if (!bestByStudent.has(m.student.id)) bestByStudent.set(m.student.id, m);
-        }
-        matches.length = 0;
-        matches.push(...bestByStudent.values());
-        if (!matches.length) {
-          playBeep('alert');
-          setBanner({ tone: 'error', title: 'Tasdiqlanmadi', subtitle: 'Bazadan mos yuz topilmadi' });
-          returnToScannerAfter(RESULT_HOLD_MS);
-          return;
-        }
-        const close = matches.filter((x) => x.dist - matches[0].dist < 0.08);
-        if (close.length === 1) {
-          await processSelectedStudent(matches[0].student, matches[0].sim);
-          void (async () => {
-            try {
-              const orgId = (matches[0].student as { organization_id?: string }).organization_id;
-              const hasHuman = descriptors.some(
-                (r) => r.student_id === matches[0].student.id && r.model_version?.startsWith('vladmandic-human')
-              );
-              if (!hasHuman && video.readyState >= 2) {
-                const hDet = await detectFaceHuman(video);
-                const emb = hDet.face?.[0]?.embedding;
-                const targetOrg = orgId || descriptors.find((r) => r.student_id === matches[0].student.id)?.organization_id;
-                if (targetOrg && Array.isArray(emb) && emb.length >= 64) {
-                  await faceService.saveHumanSamples(targetOrg, matches[0].student.id, [emb]);
-                }
-              }
-            } catch {
-              // orqa fondagi saqlash asosiy davomatga xalaqit bermasin
-            }
-          })();
-        } else {
-          playBeep('alert');
-          setAmbiguousCandidates(close.slice(0, 4).map((x) => ({ ...x.student, similarity: x.sim })));
-          setBanner({ tone: 'warn', title: 'Bir nechta o‘xshash nomzod', subtitle: 'To‘g‘risini tanlang' });
         }
       } catch {
         setFaceBox(null);
