@@ -1,3 +1,4 @@
+import { detectFaceHuman, compareEmbeddingsHuman } from "../lib/humanFace";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as faceapi from '@vladmandic/face-api';
 import { useOrganization } from '../context/OrganizationContext';
@@ -179,6 +180,7 @@ export default function FaceKiosk() {
   const [cameraError, setCameraError] = useState('');
   const [faceBox, setFaceBox] = useState<FaceOvalBox | null>(null);
   const [testMode, setTestMode] = useState(false);
+  const [engine, setEngine] = useState<'faceapi' | 'human'>('faceapi');
   const todayStr = useMemo(() => todayTashkent(), []);
 
   useEffect(() => {
@@ -370,6 +372,34 @@ export default function FaceKiosk() {
         if (!det) { setFaceBox(null); busyRef.current = false; return; }
         setFaceBox(mapBoxToVideoOverlay(det.detection.box, norm.scale, video));
         /* blink/liveness olib tashlandi — to‘g‘ridan-to‘g‘ri tanish */
+                if (engine === 'human') {
+          const hRes = await detectFaceHuman(video);
+          const hFace = hRes.face?.[0];
+          const emb = Array.isArray(hFace?.embedding) ? hFace.embedding : [];
+          if (!hFace || !emb.length) {
+            busyRef.current = false;
+            return;
+          }
+          const hMatches: { student: StudentItem; dist: number; sim: number }[] = [];
+          for (const row of descriptors) {
+            const vec = toFloat32Array(row.descriptor);
+            const st = studentsById.get(row.student_id);
+            if (!st || !vec || vec.length !== emb.length) continue;
+            const sim = compareEmbeddingsHuman(Array.from(vec), emb);
+            if (sim >= 55) {
+              hMatches.push({ student: st, dist: (100 - sim) / 100, sim });
+            }
+          }
+          hMatches.sort((a, b) => b.sim - a.sim);
+          if (!hMatches.length) {
+            setStatusText(descriptors.length ? 'Human AI: yuz mos kelmadi (vektor formatini tekshiring).' : 'Bazada yuz namunasi yo‘q.');
+            busyRef.current = false;
+            return;
+          }
+          await processSelectedStudent(hMatches[0].student, hMatches[0].sim);
+          busyRef.current = false;
+          return;
+        }
         const matches: { student: StudentItem; dist: number; sim: number }[] = [];
         for (const row of descriptors) {
           const st = studentsById.get(row.student_id);
@@ -404,7 +434,7 @@ export default function FaceKiosk() {
       }
     }, SCAN_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [running, modelsLoaded, testMode, ambiguousCandidates.length, descriptors, studentsById, processSelectedStudent, returnToScannerAfter, speakKioskPrompt]);
+  }, [running, modelsLoaded, testMode, engine, ambiguousCandidates.length, descriptors, studentsById, processSelectedStudent, returnToScannerAfter, speakKioskPrompt]);
 
   useEffect(() => {
     if (prevFacingRef.current === facingMode) return;
@@ -426,7 +456,13 @@ export default function FaceKiosk() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">Face ID Kiosk</h1>
-          <p className="text-xs text-slate-500">Sana: {todayStr} • Namunalar: {descriptors.length} • {statusText}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">Sana: {todayStr} • Namunalar: {descriptors.length} • {statusText}</p>
+            <div className="flex items-center gap-1 rounded-lg border p-0.5 text-xs">
+              <button type="button" onClick={() => setEngine('faceapi')} className={`rounded-md px-2 py-1 ${engine === 'faceapi' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>Face-API</button>
+              <button type="button" onClick={() => setEngine('human')} className={`rounded-md px-2 py-1 ${engine === 'human' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}>Human AI</button>
+            </div>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {!running ? (
