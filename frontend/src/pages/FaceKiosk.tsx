@@ -11,7 +11,7 @@ interface CandidateView extends StudentItem { similarity: number; }
 interface KioskBanner { tone: 'success' | 'warn' | 'error' | 'info'; title: string; subtitle?: string; }
 interface FaceOvalBox { left: number; top: number; width: number; height: number; }
 
-const MATCH_THRESHOLD = 0.5;
+const MATCH_THRESHOLD = 0.58;
 const FACE_ID_PARA = 1;
 const MAX_CANVAS_WIDTH = 640;
 const PRIMARY_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
