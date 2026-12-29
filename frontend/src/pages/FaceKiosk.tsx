@@ -284,38 +284,37 @@ export default function FaceKiosk() {
       if (now - (cooldownMapRef.current.get(student.id) || 0) < COOLDOWN_MS) return;
 
       try {
-        const { data, error } = await db()
-          .from('attendance')
-          .select('id')
-          .eq('organization_id', orgId)
-          .eq('student_id', student.id)
-          .eq('lesson_date', day)
-          .limit(1);
-        if (error) throw error;
-        setAmbiguousCandidates([]);
-        if (Array.isArray(data) && data.length > 0) {
-          cooldownMapRef.current.set(student.id, now);
-          playBeep('ok');
-          setBanner({ tone: 'info', title: 'Bugun davomat olingan.', subtitle: student.full_name });
-          returnToScannerAfter(RESULT_HOLD_MS);
-          return;
-        }
-        const { error: insErr } = await db().from('attendance').insert({
-          organization_id: orgId,
-          student_id: student.id,
-          group_id: student.group_id ?? null,
-          lesson_date: day,
-          para: FACE_ID_PARA,
-          status: 'present',
+        const { error: rpcErr } = await db().rpc('mark_attendance', {
+          p_student_id: student.id,
+          p_lesson_date: day,
+          p_para: FACE_ID_PARA,
+          p_status: 'present',
+          p_note: similarity !== undefined ? `Face ID (Human AI): ${similarity}%` : 'Face ID (Human AI)',
         });
-        if (insErr) throw insErr;
+        if (rpcErr) {
+          const errText = String(rpcErr.message || '').toLowerCase();
+          if (errText.includes('already') || errText.includes('duplicate') || errText.includes('unique')) {
+            cooldownMapRef.current.set(student.id, now);
+            setAmbiguousCandidates([]);
+            playBeep('ok');
+            setBanner({ tone: 'info', title: 'Bugun davomat olingan.', subtitle: student.full_name });
+            returnToScannerAfter(RESULT_HOLD_MS);
+            return;
+          }
+          throw rpcErr;
+        }
+        setAmbiguousCandidates([]);
         cooldownMapRef.current.set(student.id, now);
         playBeep('ok');
-        setBanner({ tone: 'success', title: 'KELDI', subtitle: `${student.full_name}${similarity !== undefined ? ` • ${similarity}%` : ''}` });
+        setBanner({
+          tone: 'success',
+          title: 'KELDI',
+          subtitle: `${student.full_name}${similarity !== undefined ? ` • ${similarity}%` : ''}`,
+        });
       } catch (err: unknown) {
         playBeep('alert');
         const msg = (err && typeof err === 'object' && 'message' in err) ? String((err as { message: unknown }).message) : 'Saqlanmadi';
-        console.error('Attendance insert error:', err);
+        console.error('Attendance RPC error:', err);
         setBanner({ tone: 'error', title: 'Xatolik', subtitle: msg });
       }
       returnToScannerAfter(RESULT_HOLD_MS);
