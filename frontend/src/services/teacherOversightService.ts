@@ -347,3 +347,124 @@ export const teacherOversightService = {
     return lines.join('\n');
   },
 };
+
+export interface ParaTimeSlot {
+  para: number;
+  start: string; // "HH:MM"
+  end: string;   // "HH:MM"
+}
+
+export const DEFAULT_PARA_TIMES: ParaTimeSlot[] = [
+  { para: 1, start: '08:30', end: '09:50' },
+  { para: 2, start: '10:00', end: '11:20' },
+  { para: 3, start: '11:30', end: '12:50' },
+  { para: 4, start: '13:30', end: '14:50' },
+];
+
+const STORAGE_PARA_TIMES = 'texnikum_para_times_v1';
+const STORAGE_AUTO_CHECK_LOG = 'texnikum_auto_check_v1';
+
+export function getParaTimes(): ParaTimeSlot[] {
+  return readJson<ParaTimeSlot[]>(STORAGE_PARA_TIMES, DEFAULT_PARA_TIMES);
+}
+
+export function saveParaTimes(slots: ParaTimeSlot[]): void {
+  writeJson(STORAGE_PARA_TIMES, slots);
+}
+
+function parseTimeToMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+}
+
+export function parseScheduleCsvOrText(rawText: string, orgId?: string | null): TeacherLessonSchedule[] {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return [];
+
+  const added: TeacherLessonSchedule[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const sep = lines[i].includes(';') ? ';' : lines[i].includes('\t') ? '\t' : ',';
+    const cols = lines[i].split(sep).map((c) => c.trim().replace(/^["']|["']$/g, ''));
+    if (cols.length < 3) continue;
+    const firstLower = cols[0].toLowerCase();
+    if (i === 0 && (firstLower.includes('para') || firstLower.includes('guruh') || firstLower.includes('oqituvchi') || firstLower.includes("o'qituvchi"))) {
+      continue;
+    }
+
+    // Formatlar:
+    // 1) para, guruh, fan, oqituvchi, sana(ixtiyoriy)
+    // 2) sana, para, guruh, fan, oqituvchi
+    let lessonDate = todayTashkent();
+    let paraNum = 1;
+    let groupName = '';
+    let subject = '';
+    let teacherName = '';
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(cols[0])) {
+      lessonDate = cols[0];
+      paraNum = Number(cols[1]) || 1;
+      groupName = cols[2] || 'Guruh';
+      subject = cols[3] || 'Fan';
+      teacherName = cols[4] || "O'qituvchi";
+    } else {
+      paraNum = Number(cols[0].replace(/\D+/g, '')) || 1;
+      groupName = cols[1] || 'Guruh';
+      subject = cols[2] || 'Fan';
+      teacherName = cols[3] || "O'qituvchi";
+      if (cols[4] && /^\d{4}-\d{2}-\d{2}$/.test(cols[4])) {
+        lessonDate = cols[4];
+      }
+    }
+
+    const teachers = readJson<TeacherFaceRecord[]>(STORAGE_TEACHERS, []);
+    let teacher = teachers.find((t) => t.full_name.toLowerCase() === teacherName.toLowerCase());
+    if (!teacher && teacherName) {
+      teacher = teacherOversightService.enrollTeacher({
+        fullName: teacherName,
+        faceToken: `FACE_T_${Math.abs(teacherName.split('').reduce((a, ch) => a + ch.charCodeAt(0), 0)) % 900 + 100}`,
+        orgId,
+      });
+    }
+
+    const rec = teacherOversightService.addLessonSchedule({
+      lessonDate,
+      para: paraNum,
+      groupName,
+      subject,
+      teacherId: teacher ? teacher.id : '',
+      orgId,
+    });
+    added.push(rec);
+  }
+  return added;
+}
+
+export function runAutomaticParaCheckIfDue(orgId?: string | null, nowDate = new Date()): AcademicAlert[] {
+  const day = todayTashkent();
+  const nowMinutes = nowDate.getHours() * 60 + nowDate.getMinutes();
+  const slots = getParaTimes();
+  const checkedMap = readJson<Record<string, boolean>>(STORAGE_AUTO_CHECK_LOG, {});
+  let anyTriggered = false;
+
+  for (const slot of slots) {
+    const endMin = parseTimeToMinutes(slot.end);
+    const key = `${day}::p${slot.para}`;
+    if (nowMinutes >= endMin && !checkedMap[key]) {
+      teacherOversightService.checkUnverifiedAfterPara({
+        lessonDate: day,
+        para: slot.para,
+        orgId,
+      });
+      checkedMap[key] = true;
+      anyTriggered = true;
+    }
+  }
+
+  if (anyTriggered) {
+    writeJson(STORAGE_AUTO_CHECK_LOG, checkedMap);
+  }
+  return teacherOversightService.listAlerts(day, orgId);
+}

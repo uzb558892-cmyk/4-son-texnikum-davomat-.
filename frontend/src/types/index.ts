@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'group_leader' | 'manaviyatchi' | 'direktor' | 'navbatchi' | 'davomatchi';
+export type Role = 'admin' | 'group_leader' | 'manaviyatchi' | 'direktor' | 'navbatchi' | 'davomatchi' | 'davomatchi_plus' | 'teacher';
 
 export interface Profile {
   can_mark_present?: boolean;

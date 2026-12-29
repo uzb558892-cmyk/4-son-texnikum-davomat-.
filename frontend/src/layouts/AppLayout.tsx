@@ -13,7 +13,7 @@ import { canUseAssistant } from '../utils/aiAccess';
 
 interface NavItem { to: string; label: string; short?: string; icon: string; roles: Role[] }
 
-const ALL: Role[] = ['admin', 'group_leader', 'manaviyatchi', 'direktor', 'navbatchi', 'davomatchi'];
+const ALL: Role[] = ['admin', 'group_leader', 'manaviyatchi', 'direktor', 'navbatchi', 'davomatchi', 'davomatchi_plus', 'teacher'];
 
 const NAV: NavItem[] = [
   { to: '/admin', label: 'Bosh sahifa', icon: 'home', roles: ['admin', 'manaviyatchi', 'direktor'] },
@@ -27,6 +27,8 @@ const NAV: NavItem[] = [
   { to: '/statistika', label: 'Statistika', icon: 'report', roles: ['manaviyatchi'] },
   { to: '/ogohlantirishlar', label: 'Ogohlantirishlar', short: 'Xatlar', icon: 'alert', roles: [...ALL, 'davomatchi'] },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'report', roles: [...ALL, 'davomatchi'] },
+  { to: '/dars-jadvali', label: 'Dars jadvali', short: 'Jadval', icon: 'report', roles: ALL },
+  { to: '/oquv-bolimi', label: "O'quv bo'limi", short: "O'quv bo'limi", icon: 'alert', roles: ALL }
   { to: '/navbatchilar', label: 'Navbatchilar jadvali', icon: 'users', roles: ['admin', 'manaviyatchi', 'direktor'] },
   { to: '/foydalanuvchilar', label: 'Foydalanuvchilar', icon: 'users', roles: ['admin'] },
   { to: '/ai-yordamchi', label: 'AI yordamchi', icon: 'report', roles: ['admin', 'direktor'] },
@@ -42,7 +44,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  const canCheckDuty = user?.role === 'navbatchi' || user?.role === 'group_leader';
+  const canCheckDuty = user?.role === 'navbatchi' || user?.role === 'group_leader' || user?.role === 'davomatchi_plus' || user?.role === 'teacher';
   const dutyCheck = useAsync(
     () => (user && canCheckDuty ? dutyService.isOnDutyToday(user.id) : Promise.resolve(false)),
     [user?.id, canCheckDuty]
@@ -56,7 +58,7 @@ export default function AppLayout() {
     if (!n.roles.includes(user.role)) return false;
     if (n.to === '/ai-yordamchi') return canUseAssistant(user);
     if (n.to === '/kiosk' && user.role === 'navbatchi') return meOnDutyToday;
-    if (n.to === '/davomat-belgilash' && user?.role !== 'admin' && user?.role !== 'davomatchi') return meOnDutyToday;
+    if (n.to === '/davomat-belgilash' && user?.role !== 'admin' && user?.role !== 'davomatchi' && user?.role !== 'davomatchi_plus' && user?.role !== 'teacher') return meOnDutyToday;
     return true;
   });
   const bottomItems = items.filter((n) => BOTTOM.includes(n.to));

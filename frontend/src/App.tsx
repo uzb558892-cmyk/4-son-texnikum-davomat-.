@@ -25,6 +25,8 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Chat = lazy(() => import('./pages/Chat'));
 const ParentPage = lazy(() => import('./pages/ParentPage'));
 const DutySchedule = lazy(() => import('./pages/DutySchedule'));
+const LessonSchedule = lazy(() => import('./pages/LessonSchedule'));
+const AcademicDepartment = lazy(() => import('./pages/AcademicDepartment'));
 const Statistika = lazy(() => import('./pages/Statistika'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfUse = lazy(() => import('./pages/TermsOfUse'));
@@ -52,7 +54,9 @@ const HOME: Record<Role, string> = {
   direktor: '/admin',
   group_leader: '/guruh-rahbari',
   navbatchi: '/navbatchi',
-  davomatchi: '/davomat-belgilash'
+  davomatchi: '/davomat-belgilash',
+  davomatchi_plus: '/dars-jadvali',
+  teacher: '/dars-jadvali'
 };
 
 function Home() {
@@ -83,7 +87,7 @@ export default function App() {
               <Route path="/hisobotlar" element={<Reports />} />
               <Route path="/sozlamalar" element={<Settings />} />
               <Route path="/chat" element={<Chat />} />
-              <Route element={<ProtectedRoute roles={['admin', 'navbatchi', 'davomatchi']} />}>
+              <Route element={<ProtectedRoute roles={['admin', 'navbatchi', 'davomatchi', 'davomatchi_plus', 'teacher']} />}>
                 <Route path="/davomat-belgilash" element={<QuickAttendance />} />
                 <Route path="/kiosk" element={<FaceKiosk />} />
               </Route>

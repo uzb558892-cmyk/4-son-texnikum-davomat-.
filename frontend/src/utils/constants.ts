@@ -28,5 +28,7 @@ export const ROLE_LABEL = {
   manaviyatchi: "Ma'naviyatchi",
   direktor: "Direktor",
   navbatchi: 'Navbatchi',
-  davomatchi: 'Davomotchi'
+  davomatchi: 'Davomotchi',
+  davomatchi_plus: 'Davomatchi+',
+  teacher: "O'qituvchi"
 } as const;
