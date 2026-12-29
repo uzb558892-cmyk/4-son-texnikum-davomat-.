@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as faceapi from '@vladmandic/face-api';
 import { useOrganization } from '../context/OrganizationContext';
 import { studentsService, groupsService } from '../services';
-import { todayTashkent } from '../services/dutyService';
+import { useAuth } from '../context/AuthContext';
+import { useAsync } from '../hooks/useAsync';
+import { dutyService, todayTashkent } from '../services/dutyService';
 import { faceService, type FaceDescriptorRow } from '../services/faceService';
 import { db } from '../services/supabase';
 
@@ -114,7 +116,15 @@ function toFloat32Array(raw: unknown): Float32Array | null {
 }
 
 export default function FaceKiosk() {
+  const { user } = useAuth();
   const { activeOrganizationId } = useOrganization();
+  const isNavbatchi = user?.role === 'navbatchi';
+  const dutyCheck = useAsync(
+    () => (user && isNavbatchi ? dutyService.isOnDutyToday(user.id) : Promise.resolve(true)),
+    [user?.id, isNavbatchi]
+  );
+  const dutyChecking = isNavbatchi && dutyCheck.loading;
+  const isNavbatchiOffDuty = isNavbatchi && !dutyCheck.loading && dutyCheck.data !== true;
   const orgId = activeOrganizationId;
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const prevFacingRef = useRef<'user' | 'environment'>(facingMode);
@@ -297,6 +307,9 @@ export default function FaceKiosk() {
       }
 
       try {
+        if (isNavbatchiOffDuty) {
+          throw new Error("Bugun sizning navbatchilik kuningiz emas.");
+        }
         const { error: rpcErr } = await db().rpc('mark_attendance', {
           p_student_id: student.id,
           p_lesson_date: day,

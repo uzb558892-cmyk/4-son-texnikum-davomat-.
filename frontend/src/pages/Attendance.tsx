@@ -107,8 +107,16 @@ export default function Attendance() {
 
   const marked = (students.data ?? []).filter((s) => marks[s.id]).length;
 
+  const canLeaderToggleRow = (studentId: string, nextStatus: AttendanceStatus): boolean => {
+    if (role !== 'group_leader') return true;
+    const currentStatus = marks[studentId]?.status;
+    if (currentStatus !== 'unexcused' && currentStatus !== 'excused') return false;
+    return nextStatus === 'unexcused' || nextStatus === 'excused';
+  };
+
   const set = (id: string, status: AttendanceStatus) => {
     if (!canEdit) return;
+    if (!canLeaderToggleRow(id, status)) return;
     setMarks((m) => ({ ...m, [id]: { status } }));
   };
   const allPresent = () => {
@@ -143,7 +151,7 @@ export default function Attendance() {
     }
   }
 
-  const visibleStatuses = role === 'group_leader' ? STATUS_ORDER.filter((st) => (canPresent || st !== 'present') && st !== 'skipped') : STATUS_ORDER;
+  const visibleStatuses: AttendanceStatus[] = role === 'group_leader' ? ['unexcused', 'excused'] : STATUS_ORDER;
   const counts = visibleStatuses.map((s) => ({ s, n: (Object.values(marks) as Mark[]).filter((m) => m.status === s).length }));
   const dutyReady = isDuty;
 
@@ -261,7 +269,7 @@ export default function Attendance() {
                   </div>
                   <div className={cx('grid grid-cols-2 gap-2', role === 'group_leader' ? 'sm:grid-cols-2' : 'sm:grid-cols-4')}>
                     {visibleStatuses.map((st) => (
-                      <button key={st} onClick={() => set(s.id, st)} disabled={!canEdit || (isFaceProtected && st !== 'present')} aria-pressed={m?.status === st}
+                      <button key={st} onClick={() => set(s.id, st)} disabled={!canEdit || (isFaceProtected && st !== 'present') || !canLeaderToggleRow(s.id, st)} aria-pressed={m?.status === st}
                         className={cx('rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60', m?.status === st ? cx(STATUS_META[st].active, 'ring-2 ring-slate-500 ring-offset-1 shadow-sm') : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/40 hover:text-slate-900')}>
                         {m?.status === st ? '✓ ' : ''}{STATUS_META[st].label}
                       </button>

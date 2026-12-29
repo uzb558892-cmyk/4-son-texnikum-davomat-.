@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import SubscriptionBadge from '../components/SubscriptionBadge';
 import { useOrganization } from '../context/OrganizationContext';
 import { useAsync } from '../hooks/useAsync';
-import { dutyService, todayTashkent, type DutyRow } from '../services/dutyService';
+import { dutyService } from '../services/dutyService';
 import { APP_NAME, ROLE_LABEL } from '../utils/constants';
 import { cx } from '../utils/format';
 import type { Role } from '../types';
@@ -43,20 +43,19 @@ export default function AppLayout() {
   const [open, setOpen] = useState(false);
 
   const canCheckDuty = user?.role === 'navbatchi' || user?.role === 'group_leader';
-  const today = todayTashkent();
-  const duty = useAsync(
-    () => (canCheckDuty ? dutyService.list(today.slice(0, 7), activeOrganizationId) : Promise.resolve([] as DutyRow[])),
-    [canCheckDuty, today, activeOrganizationId]
+  const dutyCheck = useAsync(
+    () => (user && canCheckDuty ? dutyService.isOnDutyToday(user.id) : Promise.resolve(false)),
+    [user?.id, canCheckDuty]
   );
 
   if (!user) return null;
 
-  const meOnDutyToday =
-    canCheckDuty && (duty.data ?? []).some((r) => r.duty_date === today && r.duty_user_id === user.id);
+  const meOnDutyToday = canCheckDuty && dutyCheck.data === true;
 
   const items = NAV.filter((n) => {
     if (!n.roles.includes(user.role)) return false;
     if (n.to === '/ai-yordamchi') return canUseAssistant(user);
+    if (n.to === '/kiosk' && user.role === 'navbatchi') return meOnDutyToday;
     if (n.to === '/davomat-belgilash' && user?.role !== 'admin' && user?.role !== 'davomatchi') return meOnDutyToday;
     return true;
   });
