@@ -156,6 +156,34 @@ export const faceService = {
     if (error) throw error;
     return (data ?? []) as FaceDescriptorRow[];
   },
+    async saveHumanSamples(
+      organizationId: string,
+      studentId: string,
+      embeddings: number[][]
+    ): Promise<FaceDescriptorRow[]> {
+      const limited = embeddings
+        .filter((vec) => Array.isArray(vec) && vec.length >= 64)
+        .slice(0, 3);
+      if (limited.length === 0) return [];
+
+      const payload = limited.map((descriptor, idx) => ({
+        organization_id: organizationId,
+        student_id: studentId,
+        sample_index: 100 + idx + 1,
+        descriptor,
+        model_version: 'vladmandic-human-faceres-v1',
+      }));
+
+      const { data, error } = await db()
+        .from('student_face_descriptors')
+        .upsert(payload, { onConflict: 'organization_id,student_id,sample_index' })
+        .select('id, organization_id, student_id, sample_index, descriptor, model_version');
+
+      if (error) throw error;
+      return (data ?? []) as FaceDescriptorRow[];
+    },
+
+
 
   async deleteStudentDescriptors(organizationId: string, studentId: string): Promise<void> {
     const { error } = await db()

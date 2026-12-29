@@ -180,7 +180,7 @@ export default function FaceKiosk() {
   const [cameraError, setCameraError] = useState('');
   const [faceBox, setFaceBox] = useState<FaceOvalBox | null>(null);
   const [testMode, setTestMode] = useState(false);
-  const [engine, setEngine] = useState<'faceapi' | 'human'>('faceapi');
+  const [engine, setEngine] = useState<'faceapi' | 'human'>('human');
   const todayStr = useMemo(() => todayTashkent(), []);
 
   useEffect(() => {
@@ -422,8 +422,27 @@ export default function FaceKiosk() {
           return;
         }
         const close = matches.filter((x) => x.dist - matches[0].dist < 0.08);
-        if (close.length === 1) await processSelectedStudent(matches[0].student, matches[0].sim);
-        else {
+        if (close.length === 1) {
+          await processSelectedStudent(matches[0].student, matches[0].sim);
+          void (async () => {
+            try {
+              const orgId = (matches[0].student as { organization_id?: string }).organization_id;
+              const hasHuman = descriptors.some(
+                (r) => r.student_id === matches[0].student.id && r.model_version?.startsWith('vladmandic-human')
+              );
+              if (!hasHuman && video.readyState >= 2) {
+                const hDet = await detectFaceHuman(video);
+                const emb = hDet.face?.[0]?.embedding;
+                const targetOrg = orgId || descriptors.find((r) => r.student_id === matches[0].student.id)?.organization_id;
+                if (targetOrg && Array.isArray(emb) && emb.length >= 64) {
+                  await faceService.saveHumanSamples(targetOrg, matches[0].student.id, [emb]);
+                }
+              }
+            } catch {
+              // orqa fondagi saqlash asosiy davomatga xalaqit bermasin
+            }
+          })();
+        } else {
           playBeep('alert');
           setAmbiguousCandidates(close.slice(0, 4).map((x) => ({ ...x.student, similarity: x.sim })));
           setBanner({ tone: 'warn', title: 'Bir nechta o‘xshash nomzod', subtitle: 'To‘g‘risini tanlang' });
