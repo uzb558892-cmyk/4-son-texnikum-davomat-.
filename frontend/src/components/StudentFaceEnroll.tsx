@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import * as faceapi from "@vladmandic/face-api";
+import { getHuman, detectFaceHuman } from "../lib/humanFace";
 import { faceService } from "../services/faceService";
 import { useOrganization } from "../context/OrganizationContext";
 
@@ -34,14 +34,24 @@ function mapBoxToOverlay(box: { x: number; y: number; width: number; height: num
 }
 
 async function detectFace(canvas: HTMLCanvasElement, withDescriptor: boolean) {
+  const res = await detectFaceHuman(canvas);
+  const face = res?.face?.[0];
+  if (!face || !face.box) return null;
+  const box = {
+    x: face.box[0],
+    y: face.box[1],
+    width: face.box[2],
+    height: face.box[3],
+  };
   if (withDescriptor) {
-    let d = await faceapi.detectSingleFace(canvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.2 })).withFaceLandmarks().withFaceDescriptor();
-    if (!d) d = await faceapi.detectSingleFace(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.2 })).withFaceLandmarks().withFaceDescriptor();
-    return d || null;
+    const emb = face.embedding;
+    if (!emb || emb.length < 64) return null;
+    return {
+      detection: { box },
+      descriptor: Array.from(emb),
+    };
   }
-  let b = await faceapi.detectSingleFace(canvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.2 }));
-  if (!b) b = await faceapi.detectSingleFace(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.2 }));
-  return b ? { detection: b } : null;
+  return { detection: { box } };
 }
 
 export default function StudentFaceEnroll({ studentId, studentName, organizationId }: Props) {
@@ -61,14 +71,13 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
 
   const ensureModels = useCallback(async () => {
     if (modelsReady) return true;
-    const load = (u: string) => Promise.all([
-      faceapi.nets.ssdMobilenetv1.loadFromUri(u), faceapi.nets.tinyFaceDetector.loadFromUri(u),
-      faceapi.nets.faceLandmark68Net.loadFromUri(u), faceapi.nets.faceRecognitionNet.loadFromUri(u),
-    ]);
-    try { await load(PRIMARY_MODEL_URL); setModelsReady(true); return true; }
-    catch {
-      try { await load(FALLBACK_MODEL_URL); setModelsReady(true); return true; }
-      catch { setErrorMsg("Face-API modellarini yuklab bo'lmadi."); return false; }
+    try {
+      await getHuman();
+      setModelsReady(true);
+      return true;
+    } catch {
+      setErrorMsg("Human AI modellarini yuklab bo'lmadi.");
+      return false;
     }
   }, [modelsReady]);
 
@@ -141,7 +150,7 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
       const samples = await captureLiveSamples(3, 6000);
       if (samples.length === 0) { setErrorMsg("Yuz aniq ko'rinmadi. Kameraga qarab qayta urining."); setScanning(false); return; }
       setStatusMsg(`${samples.length} ta namuna olindi, bazaga saqlanmoqda...`);
-      const saved = await faceService.saveStudentSamples(orgId, studentId, samples);
+      const saved = await faceService.saveHumanSamples(orgId, studentId, samples);
       setSavedCount(saved.length);
       setStatusMsg(`Face ID saqlandi (${studentName ? studentName + " · " : ""}${saved.length}/3 namuna).`);
       stopCamera();
