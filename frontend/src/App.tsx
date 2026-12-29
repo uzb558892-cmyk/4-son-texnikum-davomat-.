@@ -96,6 +96,8 @@ export default function App() {
               <Route path="/hisobotlar" element={<Reports />} />
               <Route path="/sozlamalar" element={<Settings />} />
               <Route path="/chat" element={<Chat />} />
+              <Route path="/dars-jadvali" element={<LessonSchedule />} />
+              <Route path="/oquv-bolimi" element={<AcademicDepartmentRoute><AcademicDepartment /></AcademicDepartmentRoute>} />
               <Route element={<ProtectedRoute roles={['admin', 'navbatchi', 'davomatchi', 'davomatchi_plus', 'teacher']} />}>
                 <Route path="/davomat-belgilash" element={<QuickAttendance />} />
                 <Route path="/kiosk" element={<FaceKiosk />} />
