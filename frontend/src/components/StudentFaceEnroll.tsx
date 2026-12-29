@@ -122,7 +122,7 @@ export default function StudentFaceEnroll({ studentId, studentName, organization
         const norm = normalizeToCanvas(v);
         if (norm) {
           const det = await detectFace(norm.canvas, true);
-          if (det && "descriptor" in det && det.descriptor && det.descriptor.length === 128) {
+          if (det && "descriptor" in det && det.descriptor && det.descriptor.length >= 128) {
             setFaceBox(mapBoxToOverlay(det.detection.box, norm.scale, v));
             collected.push(Array.from(det.descriptor));
             setStatusMsg(`${collected.length}/${maxSamples} namuna olindi...`);
