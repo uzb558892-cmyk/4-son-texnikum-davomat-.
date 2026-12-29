@@ -123,6 +123,7 @@ export default function FaceKiosk() {
   const resultTimerRef = useRef<number | null>(null);
   const busyRef = useRef(false);
   const blinkPhaseRef = useRef(0); // 0: kutish, 1: yopildi
+  const livenessPassedRef = useRef(false);
   const lastSpokenAtRef = useRef(0);
   const playBeep = useCallback((kind: "ok" | "alert" = "ok") => {
     try {
@@ -219,6 +220,7 @@ export default function FaceKiosk() {
       setAmbiguousCandidates([]);
       setFaceBox(null);
       blinkPhaseRef.current = 0;
+      livenessPassedRef.current = false;
       busyRef.current = false;
       setScanning(true);
       setStatusText('Kamera faol — yuz kutilmoqda...');
@@ -367,7 +369,7 @@ export default function FaceKiosk() {
         const det = await detectFaceTwoStage(norm.canvas);
         if (!det) { setFaceBox(null); busyRef.current = false; return; }
         setFaceBox(mapBoxToVideoOverlay(det.detection.box, norm.scale, video));
-        if (!testMode) {
+        if (!testMode && !livenessPassedRef.current) {
           const ear = computeEAR(det.landmarks);
           if (blinkPhaseRef.current === 0) {
             if (ear < 0.22) {
@@ -382,13 +384,13 @@ export default function FaceKiosk() {
             return;
           }
           if (blinkPhaseRef.current === 1) {
-            if (ear > 0.25) {
+            if (ear > 0.24) {
               blinkPhaseRef.current = 0;
+              livenessPassedRef.current = true;
               setStatusText("Tasdiqlandi — solishtirilmoqda...");
-            } else {
-              busyRef.current = false;
-              return;
             }
+            busyRef.current = false;
+            return;
           }
         }
         const matches: { student: StudentItem; dist: number; sim: number }[] = [];
@@ -400,6 +402,12 @@ export default function FaceKiosk() {
           if (dist < MATCH_THRESHOLD) matches.push({ student: st, dist, sim: Math.max(0, Math.min(100, Math.round((1 - dist) * 100))) });
         }
         matches.sort((a, b) => a.dist - b.dist);
+        const bestByStudent = new Map<string, { student: StudentItem; dist: number; sim: number }>();
+        for (const m of matches) {
+          if (!bestByStudent.has(m.student.id)) bestByStudent.set(m.student.id, m);
+        }
+        matches.length = 0;
+        matches.push(...bestByStudent.values());
         if (!matches.length) {
           playBeep('alert');
           setBanner({ tone: 'error', title: 'Tasdiqlanmadi', subtitle: 'Bazadan mos yuz topilmadi' });
