@@ -100,15 +100,15 @@ async function detectFaceTwoStage(canvas: HTMLCanvasElement) {
 
 function toFloat32Array(raw: unknown): Float32Array | null {
   if (!raw) return null;
-  if (raw instanceof Float32Array) return raw.length === 128 ? raw : null;
+  if (raw instanceof Float32Array) return raw.length >= 64 ? raw : null;
   if (Array.isArray(raw)) {
     const arr = raw.map((v) => Number(v)).filter((n) => Number.isFinite(n));
-    return arr.length === 128 ? new Float32Array(arr) : null;
+    return arr.length >= 64 ? new Float32Array(arr) : null;
   }
   if (typeof raw === 'string') { try { return toFloat32Array(JSON.parse(raw)); } catch { return null; } }
   if (typeof raw === 'object') {
     const arr = Object.values(raw as Record<string, unknown>).map((v) => Number(v)).filter((n) => Number.isFinite(n));
-    return arr.length === 128 ? new Float32Array(arr) : null;
+    return arr.length >= 64 ? new Float32Array(arr) : null;
   }
   return null;
 }
@@ -377,7 +377,7 @@ export default function FaceKiosk() {
             const st = studentsById.get(row.student_id);
             if (!st || !vec || vec.length !== emb.length) continue;
             const sim = compareEmbeddingsHuman(Array.from(vec), emb);
-            if (sim >= 55) {
+            if (sim >= 45) {
               hMatches.push({ student: st, dist: (100 - sim) / 100, sim });
             }
           }
