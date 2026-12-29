@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as faceapi from '@vladmandic/face-api';
-import { useOrganization } from '../hooks/useOrganization';
-import { studentsService, groupsService } from '../services/dataService';
-import { todayTashkent } from '../services/dateService';
+import { useOrganization } from '../context/OrganizationContext';
+import { studentsService, groupsService } from '../services';
+import { todayTashkent } from '../services/dutyService';
 import { faceService, type FaceDescriptorRow } from '../services/faceService';
 import { db } from '../services/supabase';
 
@@ -99,13 +99,13 @@ function toFloat32Array(raw: unknown): Float32Array | null {
 }
 
 export default function FaceKiosk() {
-  const { activeOrganization } = useOrganization();
-  const orgId = activeOrganization?.id;
+  const { activeOrganizationId } = useOrganization();
+  const orgId = activeOrganizationId;
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const prevFacingRef = useRef<'user' | 'environment'>(facingMode);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const cooldownMapRef = useRef>(new Map());
+  const cooldownMapRef = useRef(new Map());
   const resultTimerRef = useRef<number | null>(null);
   const busyRef = useRef(false);
   const [modelsLoaded, setModelsLoaded] = useState(false);
@@ -113,7 +113,7 @@ export default function FaceKiosk() {
   const [running, setRunning] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [descriptors, setDescriptors] = useState<FaceDescriptorRow[]>([]);
-  const [studentsById, setStudentsById] = useState>(new Map());
+  const [studentsById, setStudentsById] = useState(new Map());
   const [ambiguousCandidates, setAmbiguousCandidates] = useState<CandidateView[]>([]);
   const [banner, setBanner] = useState<KioskBanner | null>(null);
   const [cameraError, setCameraError] = useState('');
@@ -169,8 +169,8 @@ export default function FaceKiosk() {
     if (!orgId) return;
     const [descRows, stuList, grpList] = await Promise.all([
       faceService.listOrgDescriptors(orgId).catch(() => []),
-      studentsService.getAll(orgId).catch(() => []),
-      groupsService.getAll(orgId).catch(() => []),
+      studentsService.list(undefined, false, orgId).catch(() => []),
+      groupsService.list(false, orgId).catch(() => []),
     ]);
     setDescriptors(descRows || []);
     const grpMap = new Map<string, string>();
@@ -232,7 +232,7 @@ export default function FaceKiosk() {
       if (now - (cooldownMapRef.current.get(student.id) || 0) < COOLDOWN_MS) return;
 
       try {
-        const { data, error } = await db
+        const { data, error } = await db()
           .from('attendance')
           .select('id')
           .eq('organization_id', orgId)
@@ -248,7 +248,7 @@ export default function FaceKiosk() {
           returnToScannerAfter(RESULT_HOLD_MS);
           return;
         }
-        const { error: insErr } = await db.from('attendance').insert({
+        const { error: insErr } = await db().from('attendance').insert({
           organization_id: orgId,
           student_id: student.id,
           group_id: student.group_id ?? null,
