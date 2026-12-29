@@ -19,7 +19,7 @@ const PRIMARY_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/mod
 const FALLBACK_MODEL_URL = 'https://unpkg.com/@vladmandic/face-api/model/';
 const COOLDOWN_MS = 45_000;
 const RESULT_HOLD_MS = 3_000;
-const SCAN_INTERVAL_MS = 350;
+const SCAN_INTERVAL_MS = 200;
 
 function playBeep(kind: 'ok' | 'alert') {
   try {
