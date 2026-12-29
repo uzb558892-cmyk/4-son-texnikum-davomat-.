@@ -488,6 +488,7 @@ export function setAcademicAccountEmail(email: string): string {
 
 export function isAcademicDepartmentUser(user?: { email?: string | null; full_name?: string | null; role?: string | null } | null): boolean {
   if (!user) return false;
+  if (user.role === 'admin') return true;
   const targetEmail = getAcademicAccountEmail();
   const userEmail = (user.email || '').trim().toLowerCase();
   if (userEmail && userEmail === targetEmail) return true;
