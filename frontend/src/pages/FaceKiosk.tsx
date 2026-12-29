@@ -124,24 +124,49 @@ export default function FaceKiosk() {
   const busyRef = useRef(false);
   const blinkPhaseRef = useRef(0); // 0: kutish, 1: yopildi
   const lastSpokenAtRef = useRef(0);
-  const speakKioskPrompt = useCallback((text: string) => {
+  const playBeep = useCallback((kind: "ok" | "alert" = "ok") => {
+    try {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = kind === "ok" ? 880 : 440;
+      gain.gain.value = 0.15;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch {}
+  }, []);
+  const speakKioskPrompt = useCallback((text: string, beepKind: "ok" | "alert" = "ok") => {
+    const now = Date.now();
+    if (now - lastSpokenAtRef.current < 2500) return;
+    lastSpokenAtRef.current = now;
+    playBeep(beepKind);
     try {
       if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-      const now = Date.now();
-      if (now - lastSpokenAtRef.current < 2500) return;
-      lastSpokenAtRef.current = now;
-      window.speechSynthesis.cancel();
+      const synth = window.speechSynthesis;
+      synth.resume?.();
       const utter = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-      const uzVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("uz"));
-      if (uzVoice) utter.voice = uzVoice;
-      utter.lang = uzVoice ? uzVoice.lang : "uz-UZ";
-      utter.rate = 0.98;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // Ovoz qo‘llab-quvvatlanmasa jim o‘tkazib yuboriladi
-    }
-  }, []);
+      const voices = synth.getVoices ? synth.getVoices() : [];
+      const pick =
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("uz")) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("tr")) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ru")) ||
+        voices[0];
+      if (pick) {
+        utter.voice = pick;
+        utter.lang = pick.lang;
+      } else {
+        utter.lang = "tr-TR";
+      }
+      utter.rate = 0.95;
+      utter.volume = 1;
+      setTimeout(() => { try { synth.speak(utter); } catch {} }, 80);
+    } catch {}
+  }, [playBeep]);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [statusText, setStatusText] = useState('Modellar yuklanmoqda...');
   const [running, setRunning] = useState(false);
@@ -348,10 +373,10 @@ export default function FaceKiosk() {
             if (ear < 0.22) {
               blinkPhaseRef.current = 1;
               setStatusText("Yaxshi, endi ko‘zingizni oching...");
-              speakKioskPrompt("Ko‘zingizni oching");
+              speakKioskPrompt("Ko‘zingizni oching", "ok");
             } else {
               setStatusText("Jonli tekshiruv: ko‘zingizni yuming va oching");
-              speakKioskPrompt("Ko‘zingizni yuming va oching");
+              speakKioskPrompt("Ko‘zingizni yuming va oching", "alert");
             }
             busyRef.current = false;
             return;
