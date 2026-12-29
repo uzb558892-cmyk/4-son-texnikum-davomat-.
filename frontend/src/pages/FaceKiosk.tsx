@@ -369,30 +369,7 @@ export default function FaceKiosk() {
         const det = await detectFaceTwoStage(norm.canvas);
         if (!det) { setFaceBox(null); busyRef.current = false; return; }
         setFaceBox(mapBoxToVideoOverlay(det.detection.box, norm.scale, video));
-        if (!testMode && !livenessPassedRef.current) {
-          const ear = computeEAR(det.landmarks);
-          if (blinkPhaseRef.current === 0) {
-            if (ear < 0.22) {
-              blinkPhaseRef.current = 1;
-              setStatusText("Yaxshi, endi ko‘zingizni oching...");
-              speakKioskPrompt("Ko‘zingizni oching", "ok");
-            } else {
-              setStatusText("Jonli tekshiruv: ko‘zingizni yuming va oching");
-              speakKioskPrompt("Ko‘zingizni yuming va oching", "alert");
-            }
-            busyRef.current = false;
-            return;
-          }
-          if (blinkPhaseRef.current === 1) {
-            if (ear > 0.24) {
-              blinkPhaseRef.current = 0;
-              livenessPassedRef.current = true;
-              setStatusText("Tasdiqlandi — solishtirilmoqda...");
-            }
-            busyRef.current = false;
-            return;
-          }
-        }
+        /* blink/liveness olib tashlandi — to‘g‘ridan-to‘g‘ri tanish */
         const matches: { student: StudentItem; dist: number; sim: number }[] = [];
         for (const row of descriptors) {
           const st = studentsById.get(row.student_id);
