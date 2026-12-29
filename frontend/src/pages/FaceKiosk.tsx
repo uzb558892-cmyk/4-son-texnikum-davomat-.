@@ -123,6 +123,25 @@ export default function FaceKiosk() {
   const resultTimerRef = useRef<number | null>(null);
   const busyRef = useRef(false);
   const blinkPhaseRef = useRef(0); // 0: kutish, 1: yopildi
+  const lastSpokenAtRef = useRef(0);
+  const speakKioskPrompt = useCallback((text: string) => {
+    try {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      const now = Date.now();
+      if (now - lastSpokenAtRef.current < 2500) return;
+      lastSpokenAtRef.current = now;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const uzVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("uz"));
+      if (uzVoice) utter.voice = uzVoice;
+      utter.lang = uzVoice ? uzVoice.lang : "uz-UZ";
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ovoz qo‘llab-quvvatlanmasa jim o‘tkazib yuboriladi
+    }
+  }, []);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [statusText, setStatusText] = useState('Modellar yuklanmoqda...');
   const [running, setRunning] = useState(false);
@@ -216,6 +235,7 @@ export default function FaceKiosk() {
 
   const stopCamera = useCallback(() => {
     if (resultTimerRef.current) { window.clearTimeout(resultTimerRef.current); resultTimerRef.current = null; }
+    try { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {}
     if (streamRef.current) { streamRef.current.getTracks().forEach((t) => t.stop()); streamRef.current = null; }
     if (videoRef.current) videoRef.current.srcObject = null;
     busyRef.current = false;
@@ -328,8 +348,10 @@ export default function FaceKiosk() {
             if (ear < 0.22) {
               blinkPhaseRef.current = 1;
               setStatusText("Yaxshi, endi ko‘zingizni oching...");
+              speakKioskPrompt("Ko‘zingizni oching");
             } else {
-              setStatusText("Jonli tekshiruv: ko‘zingizni pirpirating");
+              setStatusText("Jonli tekshiruv: ko‘zingizni yuming va oching");
+              speakKioskPrompt("Ko‘zingizni yuming va oching");
             }
             busyRef.current = false;
             return;
@@ -372,7 +394,7 @@ export default function FaceKiosk() {
       }
     }, SCAN_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [running, modelsLoaded, testMode, ambiguousCandidates.length, descriptors, studentsById, processSelectedStudent, returnToScannerAfter]);
+  }, [running, modelsLoaded, testMode, ambiguousCandidates.length, descriptors, studentsById, processSelectedStudent, returnToScannerAfter, speakKioskPrompt]);
 
   useEffect(() => {
     if (prevFacingRef.current === facingMode) return;
