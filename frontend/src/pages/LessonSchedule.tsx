@@ -62,29 +62,23 @@ export default function LessonSchedule() {
         setTick((n) => n + 1);
         setStatusMsg(`${added.length} ta dars jadvali yuklandi (${file.name}).`);
       } else {
-        // .xlsx / .xls ni dinamik xlsx kutubxonasi bo'lsa o'qish, bo'lmasa matn/CSV sifatida o'qish
         const buf = await file.arrayBuffer();
-        let parsedRows: string[][] = [];
-        try {
-          const xlsxMod = await import('xlsx');
-          const wb = xlsxMod.read(buf, { type: 'array' });
-          const firstSheet = wb.SheetNames[0];
-          const ws = wb.Sheets[firstSheet];
-          parsedRows = xlsxMod.utils.sheet_to_json<string[]>(ws, { header: 1 });
-        } catch {
-          const decoder = new TextDecoder('utf-8', { fatal: false });
-          const fallbackText = decoder.decode(buf);
-          const added = parseScheduleCsvOrText(fallbackText, activeOrganizationId);
+        const decoder = new TextDecoder('utf-8', { fatal: false });
+        const rawDecoded = decoder.decode(buf);
+        const xmlMatches = Array.from(rawDecoded.matchAll(/<t[^>]*>([^<]+)<\/t>/g)).map((m) => m[1].trim());
+        if (xmlMatches.length >= 4) {
+          const grouped: string[] = [];
+          for (let i = 0; i + 3 < xmlMatches.length; i += 4) {
+            grouped.push(xmlMatches.slice(i, i + 4).join(','));
+          }
+          const added = parseScheduleCsvOrText(grouped.join('\n'), activeOrganizationId);
           setTick((n) => n + 1);
-          setStatusMsg(`${added.length} ta satr yuklandi. To'liq .xlsx uchun 'npm i xlsx' o'rnating yoki .csv yuklang.`);
-          return;
+          setStatusMsg(`Jadval fayldan ${added.length} ta dars yuklandi (${file.name}).`);
+        } else {
+          const added = parseScheduleCsvOrText(rawDecoded, activeOrganizationId);
+          setTick((n) => n + 1);
+          setStatusMsg(`${added.length} ta satr yuklandi (${file.name}). (Eng aniq natija uchun .csv formatda saqlang).`);
         }
-        const csvLines = parsedRows
-          .filter((r) => Array.isArray(r) && r.some((cell) => String(cell ?? '').trim() !== ''))
-          .map((r) => r.map((cell) => String(cell ?? '').trim()).join(','));
-        const added = parseScheduleCsvOrText(csvLines.join('\n'), activeOrganizationId);
-        setTick((n) => n + 1);
-        setStatusMsg(`Excel fayldan ${added.length} ta dars jadvali yuklandi (${file.name}).`);
       }
     } catch (err: unknown) {
       setStatusMsg(err instanceof Error ? err.message : 'Faylni o‘qishda xatolik.');
